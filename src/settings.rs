@@ -4,6 +4,8 @@ use std::net::IpAddr;
 
 use sc_telemetry_client::{Passphrase, PassphraseError};
 
+use crate::layout::{self, Panel};
+
 /// Where the game listens when it runs on the same computer.
 pub const DEFAULT_ADDRESS: &str = "127.0.0.1:2942";
 const DEFAULT_PORT: u16 = 2942;
@@ -11,6 +13,8 @@ const DEFAULT_PORT: u16 = 2942;
 const KEY_ADDRESS: &str = "address";
 const KEY_SECRET: &str = "passphrase_protected";
 const KEY_ON_TOP: &str = "always_on_top";
+const KEY_SHARED: &str = "shared_with_tablet";
+const KEY_ON_TABLET: &str = "on_tablet";
 
 /// The settings of the player.
 #[derive(Clone, PartialEq, Eq)]
@@ -21,11 +25,21 @@ pub struct Settings {
     pub passphrase: String,
     /// Whether the window stays above all others.
     pub always_on_top: bool,
+    /// Whether WingPad on the tablet may ask which panels the PC shows.
+    pub shared: bool,
+    /// The panels that the tablet shows while it is connected.
+    pub on_tablet: Vec<Panel>,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { address: DEFAULT_ADDRESS.to_owned(), passphrase: String::new(), always_on_top: false }
+        Self {
+            address: DEFAULT_ADDRESS.to_owned(),
+            passphrase: String::new(),
+            always_on_top: false,
+            shared: false,
+            on_tablet: Vec::new(),
+        }
     }
 }
 
@@ -41,6 +55,8 @@ impl Settings {
                 .and_then(|bytes| String::from_utf8(bytes).ok())
                 .unwrap_or_default(),
             always_on_top: storage.get_string(KEY_ON_TOP).as_deref() == Some("true"),
+            shared: storage.get_string(KEY_SHARED).as_deref() == Some("true"),
+            on_tablet: layout::split(&storage.get_string(KEY_ON_TABLET).unwrap_or_default()),
         }
     }
 
@@ -48,6 +64,8 @@ impl Settings {
     pub fn save(&self, storage: &mut dyn eframe::Storage) {
         storage.set_string(KEY_ADDRESS, self.address.clone());
         storage.set_string(KEY_ON_TOP, self.always_on_top.to_string());
+        storage.set_string(KEY_SHARED, self.shared.to_string());
+        storage.set_string(KEY_ON_TABLET, layout::join(self.on_tablet.iter().copied()));
         let protected = if self.passphrase.is_empty() { None } else { secret::protect(self.passphrase.as_bytes()) };
         match protected {
             Some(bytes) => storage.set_string(KEY_SECRET, to_hex(&bytes)),
@@ -88,11 +106,7 @@ fn parse_address(input: &str) -> Result<String, &'static str> {
             }
         },
     };
-    let local = match host {
-        IpAddr::V4(ip) => ip.is_loopback() || ip.is_private() || ip.is_link_local(),
-        IpAddr::V6(ip) => ip.is_loopback() || ip.is_unique_local() || ip.is_unicast_link_local(),
-    };
-    if !local {
+    if !is_local(host) {
         return Err("Nur Adressen im eigenen Netz sind erlaubt, weil das Spiel unverschlüsselt sendet.");
     }
     if port < 1024 {
@@ -101,11 +115,19 @@ fn parse_address(input: &str) -> Result<String, &'static str> {
     Ok(std::net::SocketAddr::new(host, port).to_string())
 }
 
-fn to_hex(bytes: &[u8]) -> String {
+/// Whether an address belongs to this computer or the own network.
+pub(crate) fn is_local(address: IpAddr) -> bool {
+    match address {
+        IpAddr::V4(ip) => ip.is_loopback() || ip.is_private() || ip.is_link_local(),
+        IpAddr::V6(ip) => ip.is_loopback() || ip.is_unique_local() || ip.is_unicast_link_local(),
+    }
+}
+
+pub(crate) fn to_hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-fn from_hex(text: &str) -> Option<Vec<u8>> {
+pub(crate) fn from_hex(text: &str) -> Option<Vec<u8>> {
     if !text.is_ascii() || !text.len().is_multiple_of(2) {
         return None;
     }
@@ -207,13 +229,20 @@ mod tests {
 
     #[test]
     fn the_passphrase_is_never_stored_in_clear_text() {
-        let settings = Settings { passphrase: "secret-words".to_owned(), always_on_top: true, ..Default::default() };
+        let settings = Settings {
+            passphrase: "secret-words".to_owned(),
+            always_on_top: true,
+            shared: true,
+            on_tablet: vec![Panel::Warnings, Panel::Tech],
+            ..Default::default()
+        };
         let mut memory = Memory::default();
         settings.save(&mut memory);
         let hex = to_hex(b"secret-words");
         assert!(memory.0.values().all(|value| !value.contains("secret-words") && !value.contains(&hex)));
         let loaded = Settings::load(&memory);
-        assert!(loaded.always_on_top);
+        assert!(loaded.always_on_top && loaded.shared);
+        assert_eq!(loaded.on_tablet, settings.on_tablet);
         // Only Windows offers the key store.
         assert_eq!(loaded.passphrase, if cfg!(windows) { "secret-words" } else { "" });
     }

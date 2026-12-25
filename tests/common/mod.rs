@@ -4,6 +4,7 @@
 #![allow(dead_code)]
 
 use eframe::egui::{Color32, Pos2, Rect, Shape, epaint::ClippedShape};
+use wingview::hud::color;
 
 /// A painted text and where it stands.
 #[derive(Debug)]
@@ -29,6 +30,11 @@ impl Screen {
     /// Whether this text was painted. It has to be the whole text, not a part of it.
     pub fn shows(&self, text: &str) -> bool {
         self.0.iter().any(|found| found.text == text)
+    }
+
+    /// Whether this text was painted in the color of a panel title.
+    pub fn is_title(&self, text: &str) -> bool {
+        self.0.iter().any(|found| found.text == text && found.color == color::DATA)
     }
 
     /// The color of a text that is painted once.

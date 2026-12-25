@@ -4,6 +4,8 @@ mod common;
 
 use std::{
     collections::HashMap,
+    io::{BufRead, BufReader},
+    net::TcpStream,
     time::{Duration, Instant},
 };
 
@@ -16,7 +18,7 @@ use egui_kittest::{Harness, kittest::Queryable};
 use sc_telemetry_mock::{MockServer, sample_frames};
 use sc_telemetry_proto::v1::{VehicleFrame, VehicleState};
 use tokio::runtime::Runtime;
-use wingview::app::App;
+use wingview::{app::App, tablet::PORT};
 
 const SETTINGS: &str = "Verbindung zum Spiel";
 const REJECTED: &str = "Das Spiel hat die Passphrase abgelehnt. Kopiere sie im Spiel neu.";
@@ -268,4 +270,39 @@ fn staying_on_top_is_switched_in_the_menu_and_kept() {
         App::new(cc, Some(0.0))
     }));
     assert_eq!(window.choose("Nicht mehr im Vordergrund halten"), [level(WindowLevel::Normal)]);
+}
+
+#[test]
+fn the_player_distributes_the_panels_and_opens_the_door() {
+    let (_runtime, mock) = game();
+    let mut window = Window::open(None);
+    window.enter(Role::TextInput, &mock.addr().to_string());
+    window.choose("Anzeigen verteilen");
+    window.click_on("Mit WingPad auf dem Tablet teilen");
+    assert!(window.has("Trage zuerst in den Einstellungen (F2) die Passphrase ein."));
+    assert!(TcpStream::connect(("127.0.0.1", PORT)).is_err());
+
+    window.press(Key::F2);
+    window.enter(Role::TextInput, &mock.addr().to_string());
+    window.enter(Role::PasswordInput, "right");
+    window.click_on("Speichern und verbinden");
+    window.wait_until(|window| window.shows("Testschiff"));
+    let stream = TcpStream::connect(("127.0.0.1", PORT)).expect("an open door");
+    let mut line = String::new();
+    BufReader::new(stream).read_line(&mut line).expect("a greeting");
+    assert!(line.starts_with("WINGVIEW 1 "));
+
+    window.choose("Anzeigen verteilen");
+    assert!(window.has("Kein Tablet verbunden. Solange zeigt der PC alles."));
+    window.0.run();
+    let first = window.0.get_all_by_label("Tablet").next().expect("a choice").rect().center();
+    window.click(first, PointerButton::Primary);
+    let mut memory = Memory::default();
+    window.0.state_mut().save(&mut memory);
+    assert_eq!(memory.0["on_tablet"], "FLIGHT");
+
+    window.click_on("Mit WingPad auf dem Tablet teilen");
+    assert!(TcpStream::connect(("127.0.0.1", PORT)).is_err());
+    window.press(Key::Escape);
+    assert!(!window.has("Anzeigen verteilen"));
 }

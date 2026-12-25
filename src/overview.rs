@@ -7,6 +7,7 @@ use crate::{
     alerts::Alert,
     format::clock,
     hud::{Hud, Weight, color},
+    layout::{self, Panel},
     link::{Reading, Waiting},
     panels,
 };
@@ -16,11 +17,10 @@ const LONG: f32 = 1920.0;
 const SHORT: f32 = 1080.0;
 const SMALLEST: f32 = 64.0;
 const MARGIN: f32 = 20.0;
-const GAP: f32 = 14.0;
 const HEADER: f32 = 70.0;
+/// Space between the header and the panels.
+const BELOW_HEADER: f32 = 14.0;
 const FOOTER: f32 = 44.0;
-/// On foot there is less to show, so it is shown larger.
-const ON_FOOT_ZOOM: f32 = 1.45;
 
 /// Everything the overview depends on.
 pub struct Scene<'a> {
@@ -28,6 +28,8 @@ pub struct Scene<'a> {
     pub reading: Result<&'a Reading, Waiting>,
     /// The most urgent alert.
     pub alert: Option<Alert>,
+    /// Panels that the tablet shows instead.
+    pub on_tablet: &'a [Panel],
     /// Whether the values are invented.
     pub demo: bool,
     /// Whether a window covers the middle, where a message would stand.
@@ -44,8 +46,10 @@ pub fn draw(painter: &Painter, window: Rect, scene: &Scene) {
     }
     let hud = Hud::new(painter, window, LONG, SHORT);
     hud.backdrop();
-    let content =
-        Rect::from_min_max(pos2(MARGIN, HEADER + GAP), pos2(hud.area.right() - MARGIN, hud.area.bottom() - FOOTER));
+    let content = Rect::from_min_max(
+        pos2(MARGIN, HEADER + BELOW_HEADER),
+        pos2(hud.area.right() - MARGIN, hud.area.bottom() - FOOTER),
+    );
     header(&hud, scene);
     let reading = match scene.reading {
         Ok(reading) => reading,
@@ -59,7 +63,10 @@ pub fn draw(painter: &Painter, window: Rect, scene: &Scene) {
     let debug = frame.game.as_ref().and_then(|game| game.debug.as_ref());
     let line =
         Rect::from_min_max(pos2(MARGIN + 4.0, content.bottom()), pos2(content.right() - 270.0, hud.area.bottom()));
-    panels::tech(&hud, line, debug);
+    let here = |panel: &Panel| !scene.on_tablet.contains(panel);
+    if here(&Panel::Tech) {
+        panels::tech(&hud, line, debug);
+    }
     let hint = pos2(content.right() - 4.0, line.center().y);
     hud.text(hint, Align2::RIGHT_CENTER, "Rechtsklick öffnet das Menü", 16.0, Weight::Normal, color::EDGE);
 
@@ -76,35 +83,29 @@ pub fn draw(painter: &Painter, window: Rect, scene: &Scene) {
     let actor = frame.actor.as_ref().unwrap_or(&nobody);
     let contract = reading.contract.as_deref();
     let now = frame.header.map(|header| header.game_time_unix_ms).filter(|time| *time > 0);
-    if let Some(ship) = ship {
-        let [flight, status, systems, player] = quarters(content, hud.is_lying());
-        let [top, bottom] = stack(flight, [0.655, 0.345]);
-        panels::flight(&hud, top, ship);
-        panels::assists(&hud, bottom, ship);
-        let [top, middle, bottom] = stack(status, [0.54, 0.22, 0.24]);
-        panels::ship(&hud, top, ship);
-        panels::warnings(&hud, middle, ship, scene.pulse);
-        panels::power(&hud, bottom, ship);
-        let [top, middle, bottom] =
-            stack(systems, if hud.is_lying() { [0.28, 0.42, 0.3] } else { [0.265, 0.475, 0.26] });
-        panels::quantum(&hud, top, ship);
-        panels::weapons(&hud, middle, frame.weapons.as_ref());
-        panels::contract(&hud, bottom, contract, now);
-        let [top, middle, bottom] = stack(player, [0.59, 0.265, 0.145]);
-        panels::vitals(&hud, top, actor);
-        panels::location(&hud, middle, actor);
-        panels::account(&hud, bottom, actor);
-    } else {
-        // On foot the player gets the whole surface.
-        let lying = hud.is_lying();
-        let hud = hud.zoomed(ON_FOOT_ZOOM);
-        let content = content / ON_FOOT_ZOOM;
-        let [left, right] = halves(content, lying);
-        panels::vitals(&hud, left, actor);
-        let [location, account, task] = stack(right, [0.31, 0.2, 0.49]);
-        panels::location(&hud, location, actor);
-        panels::account(&hud, account, actor);
-        panels::contract(&hud, task, contract, now);
+    let chosen = if ship.is_some() { &Panel::ABOARD[..] } else { &Panel::ON_FOOT[..] };
+    let chosen: Vec<Panel> = chosen.iter().copied().filter(here).collect();
+    if chosen.is_empty() {
+        message(&hud, "Alles auf dem Tablet", "WingPad zeigt gerade alle Anzeigen. Verteilen kannst du sie im Menü.");
+    }
+    let (zoom, places) = layout::arrange(&chosen, content, hud.is_lying());
+    let zoomed = hud.zoomed(zoom);
+    for (panel, place) in places {
+        match (panel, ship) {
+            (Panel::Flight, Some(ship)) => panels::flight(&zoomed, place, ship),
+            (Panel::Assists, Some(ship)) => panels::assists(&zoomed, place, ship),
+            (Panel::Ship, Some(ship)) => panels::ship(&zoomed, place, ship),
+            (Panel::Warnings, Some(ship)) => panels::warnings(&zoomed, place, ship, scene.pulse),
+            (Panel::Power, Some(ship)) => panels::power(&zoomed, place, ship),
+            (Panel::Quantum, Some(ship)) => panels::quantum(&zoomed, place, ship),
+            (Panel::Weapons, _) => panels::weapons(&zoomed, place, frame.weapons.as_ref()),
+            (Panel::Contract, _) => panels::contract(&zoomed, place, contract, now),
+            (Panel::Vitals, _) => panels::vitals(&zoomed, place, actor),
+            (Panel::Location, _) => panels::location(&zoomed, place, actor),
+            (Panel::Account, _) => panels::account(&zoomed, place, actor),
+            // The line at the bottom, and what needs a ship.
+            _ => {}
+        }
     }
 
     if reading.stale {
@@ -154,42 +155,6 @@ fn header(hud: &Hud, scene: &Scene) {
     }
     x -= hud.text(pos2(x, middle), Align2::RIGHT_CENTER, &status.to_uppercase(), 20.0, Weight::Medium, tone) + 14.0;
     hud.polygon(&[pos2(x, middle - 7.0), pos2(x + 7.0, middle), pos2(x, middle + 7.0), pos2(x - 7.0, middle)], tone);
-}
-
-/// Four columns side by side, or two by two on an upright screen.
-fn quarters(area: Rect, lying: bool) -> [Rect; 4] {
-    if lying {
-        let [first, second, third, fourth] = row(area, [0.245, 0.27, 0.24, 0.245]);
-        return [first, second, third, fourth];
-    }
-    let [top, bottom] = stack(area, [0.5, 0.5]);
-    let [first, second] = row(top, [0.5, 0.5]);
-    let [third, fourth] = row(bottom, [0.5, 0.5]);
-    [first, second, third, fourth]
-}
-
-fn halves(area: Rect, lying: bool) -> [Rect; 2] {
-    if lying { row(area, [0.5, 0.5]) } else { stack(area, [0.45, 0.55]) }
-}
-
-fn stack<const N: usize>(area: Rect, shares: [f32; N]) -> [Rect; N] {
-    let space = area.height() - GAP * (N - 1) as f32;
-    let mut top = area.top();
-    shares.map(|share| {
-        let rect = Rect::from_min_size(pos2(area.left(), top), vec2(area.width(), space * share));
-        top = rect.bottom() + GAP;
-        rect
-    })
-}
-
-fn row<const N: usize>(area: Rect, shares: [f32; N]) -> [Rect; N] {
-    let space = area.width() - GAP * (N - 1) as f32;
-    let mut left = area.left();
-    shares.map(|share| {
-        let rect = Rect::from_min_size(pos2(left, area.top()), vec2(space * share, area.height()));
-        left = rect.right() + GAP;
-        rect
-    })
 }
 
 fn explain(waiting: Waiting) -> (&'static str, &'static str) {

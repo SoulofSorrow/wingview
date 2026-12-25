@@ -4,9 +4,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-25
+
 ### Added
 
+- WingView and WingPad share one layout: the player decides which panels the PC shows and which the tablet. See [docs/changes/2026-12-25-shared-layout.md](docs/changes/2026-12-25-shared-layout.md).
+
 - Tests for the window, the connection errors and the values in every panel. See [docs/changes/2026-12-25-close-test-gaps.md](docs/changes/2026-12-25-close-test-gaps.md).
+
+### Changed
+
+- The panels that are left fill the window and become larger. Upright windows have two columns. See [docs/changes/2026-12-25-shared-layout.md](docs/changes/2026-12-25-shared-layout.md).
 
 ### Fixed
 

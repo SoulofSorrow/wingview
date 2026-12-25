@@ -8,9 +8,11 @@ use crate::{
     alerts::AlertWatch,
     demo,
     hud::{self, color},
+    layout::{self, Panel},
     link::{Link, Reading, Waiting},
     overview::{self, Scene},
     settings::Settings,
+    tablet::{self, Tablet},
 };
 
 /// The game sends 20 frames a second; blinking needs no more.
@@ -36,6 +38,12 @@ pub struct App {
     draft: Option<Settings>,
     problem: Option<&'static str>,
     rejected: bool,
+    /// Open while the player shares the layout.
+    tablet: Option<Tablet>,
+    /// Whether the window for distributing the panels is open.
+    distributing: bool,
+    /// Why the layout cannot be shared.
+    tablet_problem: Option<&'static str>,
 }
 
 impl App {
@@ -78,7 +86,11 @@ impl App {
             draft: None,
             problem: None,
             rejected: false,
+            tablet: None,
+            distributing: false,
+            tablet_problem: None,
         };
+        app.share();
         if let Some(at) = demo_at {
             let now = Instant::now();
             app.source = Source::Demo(now.checked_sub(Duration::from_secs_f64(at)).unwrap_or(now));
@@ -99,6 +111,24 @@ impl App {
         Ok(())
     }
 
+    /// Opens or closes the door for the tablet, as the settings say.
+    fn share(&mut self) {
+        // Close the old one first: it holds the port.
+        self.tablet = None;
+        self.tablet_problem = None;
+        if !self.settings.shared {
+            return;
+        }
+        if self.settings.passphrase.trim().is_empty() {
+            self.tablet_problem = Some("Trage zuerst in den Einstellungen (F2) die Passphrase ein.");
+            return;
+        }
+        match Tablet::open(tablet::PORT, &self.settings.passphrase) {
+            Ok(tablet) => self.tablet = Some(tablet),
+            Err(_) => self.tablet_problem = Some("Port 2943 ist belegt. Läuft WingView schon einmal?"),
+        }
+    }
+
     fn read(&mut self) -> Result<Reading, Waiting> {
         match &mut self.source {
             Source::None => Err(Waiting::ForSetup),
@@ -108,6 +138,7 @@ impl App {
     }
 
     fn open_settings(&mut self) {
+        self.distributing = false;
         self.problem = None;
         self.draft = Some(self.settings.clone());
     }
@@ -120,6 +151,7 @@ impl App {
             }
         } else {
             self.draft = None;
+            self.distributing = false;
             self.source = Source::Demo(Instant::now());
         }
     }
@@ -132,8 +164,9 @@ impl App {
         if pressed(Key::F2) && self.draft.is_none() {
             self.open_settings();
         } else if pressed(Key::Escape) {
-            if self.draft.is_some() {
+            if self.draft.is_some() || self.distributing {
                 self.draft = None;
+                self.distributing = false;
             } else if is_fullscreen(ctx) {
                 toggle_fullscreen(ctx);
             }
@@ -145,6 +178,10 @@ impl App {
         let ctx = ui.ctx().clone();
         if ui.button("Einstellungen (F2)").clicked() {
             self.open_settings();
+        }
+        if ui.button("Anzeigen verteilen").clicked() {
+            self.draft = None;
+            self.distributing = true;
         }
         let label = if is_fullscreen(&ctx) { "Vollbild verlassen (F11)" } else { "Vollbild (F11)" };
         if ui.button(label).clicked() {
@@ -206,10 +243,11 @@ impl App {
         if demo {
             self.source = Source::Demo(Instant::now());
         } else if connect {
-            draft.always_on_top = self.settings.always_on_top;
+            draft = Settings { address: draft.address, passphrase: draft.passphrase, ..self.settings.clone() };
             match draft.checked() {
                 Ok(_) => {
                     self.settings = draft;
+                    self.share();
                     self.problem = self.connect(ctx).err();
                     if self.problem.is_some() {
                         self.draft = Some(self.settings.clone());
@@ -222,6 +260,55 @@ impl App {
             }
         } else if keep {
             self.draft = Some(draft);
+        }
+    }
+
+    fn distribution_window(&mut self, ctx: &egui::Context) {
+        if !self.distributing {
+            return;
+        }
+        let (mut close, mut shared) = (false, self.settings.shared);
+        egui::Window::new("Anzeigen verteilen")
+            .anchor(Align2::CENTER_CENTER, egui::Vec2::ZERO)
+            .collapsible(false)
+            .resizable(false)
+            .default_width(560.0)
+            .show(ctx, |ui| {
+                ui.spacing_mut().item_spacing.y = 7.0;
+                ui.checkbox(&mut shared, "Mit WingPad auf dem Tablet teilen");
+                let (text, tone) = match (&self.tablet, self.tablet_problem) {
+                    (_, Some(problem)) => (problem, color::CAUTION),
+                    (Some(tablet), _) if tablet.is_there() => ("Das Tablet ist verbunden.", color::DATA),
+                    (Some(_), _) => ("Kein Tablet verbunden. Solange zeigt der PC alles.", color::DIM),
+                    (None, _) => ("Was hier auf Tablet steht, zeigt WingPad statt WingView.", color::DIM),
+                };
+                ui.label(RichText::new(text).color(tone));
+                ui.add_enabled_ui(shared, |ui| {
+                    egui::Grid::new("panels").num_columns(3).spacing([18.0, 5.0]).show(ui, |ui| {
+                        for panel in Panel::SHARED {
+                            let on_tablet = self.settings.on_tablet.contains(&panel);
+                            ui.label(panel.label());
+                            if ui.radio(!on_tablet, "PC").clicked() {
+                                self.settings.on_tablet.retain(|other| *other != panel);
+                            }
+                            if ui.radio(on_tablet, "Tablet").clicked() && !on_tablet {
+                                self.settings.on_tablet.push(panel);
+                            }
+                            ui.end_row();
+                        }
+                    });
+                });
+                let text = "Fragt die Windows-Firewall, erlaube WingView in privaten Netzwerken. Übertragen wird nur \
+                            diese Verteilung.";
+                ui.label(RichText::new(text).size(14.0).color(color::DIM));
+                close = ui.button("Schließen").clicked();
+            });
+        if shared != self.settings.shared {
+            self.settings.shared = shared;
+            self.share();
+        }
+        if close {
+            self.distributing = false;
         }
     }
 }
@@ -239,11 +326,22 @@ impl eframe::App for App {
         let now = self.started.elapsed().as_secs_f64();
         let current = reading.as_ref().ok().filter(|reading| !reading.stale && !reading.dead);
         let alert = self.alerts.update(current.map(|reading| &reading.frame), now);
+        let demo = matches!(self.source, Source::Demo(_));
+        let mut on_tablet: &[Panel] = &[];
+        if let Some(tablet) = &self.tablet {
+            // Without values from the game the PC shows none of the panels.
+            let here = Panel::SHARED.into_iter().filter(|panel| !self.settings.on_tablet.contains(panel));
+            tablet.show(if reading.is_ok() && !demo { layout::join(here) } else { String::new() });
+            if tablet.is_there() && !demo {
+                on_tablet = &self.settings.on_tablet;
+            }
+        }
         let scene = Scene {
             reading: reading.as_ref().map_err(|waiting| *waiting),
             alert,
-            demo: matches!(self.source, Source::Demo(_)),
-            covered: self.draft.is_some(),
+            on_tablet,
+            demo,
+            covered: self.draft.is_some() || self.distributing,
             pulse: ((now * std::f64::consts::TAU * 1.2).sin() * 0.5 + 0.5) as f32,
         };
         let window = ui.max_rect();
@@ -254,6 +352,7 @@ impl eframe::App for App {
         }
         surface.context_menu(|ui| self.menu(ui));
         self.settings_window(&ctx);
+        self.distribution_window(&ctx);
         ctx.request_repaint_after(if reading.is_ok() { FRAME } else { IDLE });
     }
 

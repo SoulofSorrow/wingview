@@ -1,6 +1,6 @@
 [package]
 name = "wingview"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.95"
 license-file = "LICENSE"
@@ -9,9 +9,12 @@ description = "Unofficial info display for Star Citizen: ship and player at a gl
 
 [dependencies]
 eframe = { version = "0.38", default-features = false, features = ["glow", "persistence", "wayland", "x11"] }
+getrandom = "0.4.4"
+hmac = "0.13.0"
 sc-telemetry-client = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.4" }
 sc-telemetry-proto = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.4" }
-tokio = { version = "1", features = ["rt-multi-thread", "sync", "time"] }
+sha2 = "0.11.3"
+tokio = { version = "1", features = ["io-util", "net", "rt-multi-thread", "sync", "time"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }

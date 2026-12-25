@@ -27,7 +27,7 @@ On foot, the player data fills the screen. The layout scales to every window siz
 3. Click **Game Telemetry Passphrase** to copy the passphrase.
 4. Start `wingview.exe`, paste the passphrase and press **Speichern und verbinden**.
 
-**Game Telemetry Actions** and **Local Services Access** can stay as they are. The program is not signed, so Windows may warn at the first start.
+**Game Telemetry Actions** and **Local Services Access** can stay as they are for WingView alone. The program is not signed, so Windows may warn at the first start.
 
 | Input | Effect |
 | --- | --- |
@@ -37,13 +37,25 @@ On foot, the player data fills the screen. The layout scales to every window siz
 
 `wingview.exe --demo` shows an invented flight without the game.
 
+## Together with WingPad
+
+WingView and WingPad on the tablet can share the panels, so that nothing is shown twice.
+
+1. In the game, set **Local Services Access** to **External**. WingPad needs this without WingView, too.
+2. Enter the same passphrase in both programs.
+3. In WingView, right-click, open **Anzeigen verteilen** and turn on **Mit WingPad auf dem Tablet teilen**. If the Windows firewall asks, allow WingView in private networks (TCP port 2943).
+4. Choose **PC** or **Tablet** for each panel.
+
+While no tablet is connected, the PC shows everything. This needs a WingPad version that supports the shared layout.
+
 ## Limits and data
 
 - WingView only reads. It never sends an action to the game.
-- Telemetry is shown and never stored or passed on. There is no account, server or tracking.
+- Telemetry is shown and never stored or passed on. There is no account, internet server or tracking.
+- If you share the layout, the tablet only learns the names of the panels. The passphrase is never sent for it.
 - Windows encrypts the passphrase with your user account. It is stored in `%APPDATA%\wingview`. Delete that folder to remove all data.
 - The game does not encrypt the connection. WingView refuses public addresses.
-- Version 0.1.0 has been tested against a mock of the game and under Wine, not against the game itself.
+- Version 0.2.0 has been tested against a mock of the game and under Wine, not against the game itself.
 - Before you share the program with others, name a support and privacy contact here. The developer terms of the game require it.
 
 ## Build

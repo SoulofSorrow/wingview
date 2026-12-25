@@ -3,6 +3,8 @@
 | File | Purpose |
 | --- | --- |
 | [architecture.md](architecture.md) | Modules, data flow, layout rules |
+| [shared-layout.md](shared-layout.md) | Protocol between WingView and WingPad |
 | [operations.md](operations.md) | Tools, build, test without the game, release |
 | [changes/2026-12-25-initial-app.md](changes/2026-12-25-initial-app.md) | First version |
 | [changes/2026-12-25-close-test-gaps.md](changes/2026-12-25-close-test-gaps.md) | Tests for window, connection errors and panel values |
+| [changes/2026-12-25-shared-layout.md](changes/2026-12-25-shared-layout.md) | Panels can move to WingPad on the tablet |

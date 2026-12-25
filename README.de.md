@@ -27,7 +27,7 @@ Zu Fuß füllen die Spielerdaten den ganzen Bildschirm. Die Anzeige passt sich j
 3. Klicke auf **Game Telemetry Passphrase**, um die Passphrase zu kopieren.
 4. Starte `wingview.exe`, füge die Passphrase ein und klicke auf **Speichern und verbinden**.
 
-**Game Telemetry Actions** und **Local Services Access** können bleiben, wie sie sind. Das Programm ist nicht signiert, deshalb warnt Windows beim ersten Start möglicherweise.
+**Game Telemetry Actions** und **Local Services Access** können für WingView allein bleiben, wie sie sind. Das Programm ist nicht signiert, deshalb warnt Windows beim ersten Start möglicherweise.
 
 | Eingabe | Wirkung |
 | --- | --- |
@@ -37,13 +37,25 @@ Zu Fuß füllen die Spielerdaten den ganzen Bildschirm. Die Anzeige passt sich j
 
 `wingview.exe --demo` zeigt einen erfundenen Flug ohne das Spiel.
 
+## Zusammen mit WingPad
+
+WingView und WingPad auf dem Tablet können sich die Anzeigen teilen, damit nichts doppelt zu sehen ist.
+
+1. Stelle im Spiel **Local Services Access** auf **External**. Das braucht WingPad auch ohne WingView.
+2. Trage in beiden Programmen dieselbe Passphrase ein.
+3. Öffne in WingView mit Rechtsklick **Anzeigen verteilen** und schalte **Mit WingPad auf dem Tablet teilen** ein. Fragt die Windows-Firewall, erlaube WingView in privaten Netzwerken (TCP-Port 2943).
+4. Wähle für jede Anzeige **PC** oder **Tablet**.
+
+Solange kein Tablet verbunden ist, zeigt der PC alles. Nötig ist eine WingPad-Version, die das gemeinsame Layout unterstützt.
+
 ## Grenzen und Daten
 
 - WingView liest nur mit. Es sendet nie eine Aktion an das Spiel.
-- Die Telemetrie wird angezeigt und weder gespeichert noch weitergegeben. Es gibt kein Konto, keinen Server und kein Tracking.
+- Die Telemetrie wird angezeigt und weder gespeichert noch weitergegeben. Es gibt kein Konto, keinen Server im Internet und kein Tracking.
+- Teilst du das Layout, erfährt das Tablet nur die Namen der Anzeigen. Die Passphrase wird dabei nie übertragen.
 - Windows verschlüsselt die Passphrase mit deinem Benutzerkonto. Sie liegt in `%APPDATA%\wingview`. Lösche diesen Ordner, um alle Daten zu entfernen.
 - Das Spiel verschlüsselt die Verbindung nicht. WingView lehnt öffentliche Adressen ab.
-- Version 0.1.0 ist gegen ein nachgebautes Spiel und unter Wine getestet, nicht gegen das echte Spiel.
+- Version 0.2.0 ist gegen ein nachgebautes Spiel und unter Wine getestet, nicht gegen das echte Spiel.
 - Bevor du das Programm weitergibst, nenne hier einen Kontakt für Hilfe und Datenschutz. Das verlangen die Entwicklerbedingungen des Spiels.
 
 ## Bauen
