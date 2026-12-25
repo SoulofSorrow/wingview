@@ -21,8 +21,10 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Securit
 winresource = "0.1"
 
 [dev-dependencies]
+egui_kittest = { version = "0.38", default-features = false, features = ["eframe"] }
 sc-telemetry-mock = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.4" }
 tokio = { version = "1", features = ["full"] }
+tonic = { version = "0.14", default-features = false }
 
 [profile.release]
 lto = "thin"

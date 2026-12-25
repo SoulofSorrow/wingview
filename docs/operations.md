@@ -21,9 +21,17 @@ make demo
 make mock      # prints address and passphrase; enter both with F2
 ```
 
+Test coverage (needs `cargo install cargo-llvm-cov` and `rustup component add llvm-tools-preview`):
+
+```bash
+cargo llvm-cov --locked --summary-only
+```
+
+The DPAPI code in `src/settings.rs` is compiled only on Windows, so a measurement on Linux leaves it out.
+
 ## Update to a new game version
 
-1. Set the new SDK tag for all `sc-*` entries in `Cargo.toml`.
+1. Set the new SDK tag for all `sc-*` entries in `Cargo.toml`, and the dev-dependency `tonic` to the version the SDK uses.
 2. Run `cargo update` for these crates, then `make lint test`.
 3. Copy `LICENSE` and `NOTICE` of the SDK to `third_party/star-citizen/` if they changed.
 

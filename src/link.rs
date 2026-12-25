@@ -160,3 +160,25 @@ fn reason(error: &str) -> Waiting {
         Waiting::ForGame
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use sc_telemetry_client::ClientError;
+    use tonic::{Code, Status};
+
+    use super::*;
+
+    #[test]
+    fn the_errors_of_the_client_are_told_apart() {
+        let rpc = |code, message: &str| ClientError::Rpc(Status::new(code, message));
+        let malformed = ClientError::MalformedFrame { message: "bad tag".to_owned() };
+        for (error, expected) in [
+            (rpc(Code::Unavailable, "no passphrase yet"), Waiting::ForPassphrase),
+            (rpc(Code::Unavailable, "connection reset"), Waiting::ForGame),
+            (rpc(Code::Unimplemented, ""), Waiting::Trouble),
+            (malformed, Waiting::Trouble),
+        ] {
+            assert_eq!(reason(&error.to_string()), expected, "{error}");
+        }
+    }
+}

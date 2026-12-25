@@ -28,6 +28,17 @@ One Rust crate, a library with a thin binary. GUI: `eframe`/`egui` with OpenGL (
 - Without a vehicle, `Hud::zoomed` enlarges the player panels.
 - Only the settings window and the context menu react to the mouse. Panels never look like buttons.
 
+## Tests
+
+| File | Checks |
+| --- | --- |
+| `tests/app.rs` | Settings window, menu, keys, rejected passphrase, connection to the mock, with `egui_kittest` and without a real window |
+| `tests/panels.rs` | Each panel shows the right value, at the right label and in the right color |
+| `tests/overview.rs` | Every state can be drawn in many window sizes |
+| `tests/link.rs` | Connection against the SDK mock |
+| `tests/common/mod.rs` | `Screen`: reads the texts back from the painted shapes |
+| `src/*.rs` | Unit tests of alerts, formats, settings, error texts, arguments |
+
 ## Security
 
 - The passphrase is stored with `CryptProtectData` (key of the Windows account). On other systems it is not stored.

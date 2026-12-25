@@ -30,3 +30,26 @@ fn demo_start(mut args: impl Iterator<Item = String>) -> Option<f64> {
 fn icon() -> IconData {
     eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png")).unwrap_or_default()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_demo_start_is_read_from_the_arguments() {
+        let start = |args: &str| demo_start(args.split_whitespace().map(str::to_owned));
+        assert_eq!(start(""), None);
+        assert_eq!(start("--other 60"), None);
+        assert_eq!(start("--demo"), Some(0.0));
+        assert_eq!(start("--demo 60"), Some(60.0));
+        assert_eq!(start("--demo -5"), Some(0.0));
+        assert_eq!(start("--demo inf"), Some(0.0));
+        assert_eq!(start("--demo 1e9"), Some(3_600.0));
+        assert_eq!(start("--demo soon"), Some(0.0));
+    }
+
+    #[test]
+    fn the_icon_can_be_read() {
+        assert!(icon().width > 0);
+    }
+}

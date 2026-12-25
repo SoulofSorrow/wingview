@@ -118,3 +118,12 @@ fn it_reconnects_by_itself() {
     let _link = open(mock.addr().to_string(), "words");
     runtime.block_on(mock.wait_for_stream_opens(2, Duration::from_secs(10)));
 }
+
+#[test]
+fn an_answer_that_is_not_from_the_game_is_reported() {
+    let builder = MockServer::builder().frames([frame(1)]).passphrase("words").corrupt_frames([0]);
+    let (_runtime, mock) = start(builder);
+    let mut link = open(mock.addr().to_string(), "words");
+    let waiting = wait(&mut link, Duration::from_secs(5), |reading| matches!(reading, Err(Waiting::Trouble)));
+    assert!(waiting.is_err());
+}

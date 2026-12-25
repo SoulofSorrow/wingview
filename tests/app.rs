@@ -1,0 +1,271 @@
+//! The window as the player uses it: settings, menu, keys and the way to the game.
+
+mod common;
+
+use std::{
+    collections::HashMap,
+    time::{Duration, Instant},
+};
+
+use common::Screen;
+use eframe::{
+    App as _,
+    egui::{Event, Key, Modifiers, PointerButton, Pos2, ViewportCommand, ViewportId, WindowLevel, accesskit::Role},
+};
+use egui_kittest::{Harness, kittest::Queryable};
+use sc_telemetry_mock::{MockServer, sample_frames};
+use sc_telemetry_proto::v1::{VehicleFrame, VehicleState};
+use tokio::runtime::Runtime;
+use wingview::app::App;
+
+const SETTINGS: &str = "Verbindung zum Spiel";
+const REJECTED: &str = "Das Spiel hat die Passphrase abgelehnt. Kopiere sie im Spiel neu.";
+const MIDDLE: Pos2 = Pos2::new(640.0, 360.0);
+
+/// What the program keeps between two starts.
+#[derive(Default)]
+struct Memory(HashMap<String, String>);
+
+impl eframe::Storage for Memory {
+    fn get_string(&self, key: &str) -> Option<String> {
+        self.0.get(key).cloned()
+    }
+    fn set_string(&mut self, key: &str, value: String) {
+        self.0.insert(key.to_owned(), value);
+    }
+    fn remove_string(&mut self, key: &str) {
+        self.0.remove(key);
+    }
+    fn flush(&mut self) {}
+}
+
+struct Window(Harness<'static, App>);
+
+impl Window {
+    fn open(demo_at: Option<f64>) -> Self {
+        // Short steps, so that two clicks count as a double click.
+        let builder = Harness::builder().with_size([1280.0, 720.0]).with_step_dt(0.02);
+        Self(builder.build_eframe(move |cc| App::new(cc, demo_at)))
+    }
+
+    /// Runs one frame and returns what the program asks of the window.
+    fn step(&mut self) -> Vec<ViewportCommand> {
+        self.0.step();
+        self.0.output().viewport_output[&ViewportId::ROOT].commands.clone()
+    }
+
+    /// Lets the program handle these events one after the other.
+    fn send(&mut self, events: impl IntoIterator<Item = Event>) -> Vec<ViewportCommand> {
+        let mut commands = Vec::new();
+        for event in events {
+            self.0.event(event);
+            commands.extend(self.step());
+        }
+        commands
+    }
+
+    fn press(&mut self, key: Key) -> Vec<ViewportCommand> {
+        let event =
+            |pressed| Event::Key { key, physical_key: None, pressed, repeat: false, modifiers: Modifiers::NONE };
+        self.send([event(true), event(false)])
+    }
+
+    fn click(&mut self, pos: Pos2, button: PointerButton) -> Vec<ViewportCommand> {
+        let event = |pressed| Event::PointerButton { pos, button, pressed, modifiers: Modifiers::NONE };
+        self.send([Event::PointerMoved(pos), event(true), event(false)])
+    }
+
+    fn click_on(&mut self, label: &str) -> Vec<ViewportCommand> {
+        self.0.run();
+        let pos = self.0.get_by_label(label).rect().center();
+        let commands = self.click(pos, PointerButton::Primary);
+        self.0.run();
+        commands
+    }
+
+    fn choose(&mut self, entry: &str) -> Vec<ViewportCommand> {
+        // The corner is free even while the settings are open.
+        self.click(Pos2::new(20.0, 200.0), PointerButton::Secondary);
+        self.click_on(entry)
+    }
+
+    fn enter(&mut self, role: Role, text: &str) {
+        self.0.run();
+        self.0.get_by_role(role).focus();
+        self.0.run();
+        self.0.key_press_modifiers(Modifiers::COMMAND, Key::A);
+        self.0.get_by_role(role).type_text(text);
+        self.0.run();
+    }
+
+    fn has(&self, label: &str) -> bool {
+        self.0.query_by_label(label).is_some()
+    }
+
+    fn shows(&self, text: &str) -> bool {
+        Screen::new(&self.0.output().shapes).shows(text)
+    }
+
+    fn set_fullscreen(&mut self, on: bool) {
+        let window = self.0.input_mut().viewports.get_mut(&ViewportId::ROOT).expect("the window");
+        window.fullscreen = Some(on);
+    }
+
+    fn wait_until(&mut self, done: impl Fn(&Self) -> bool) {
+        let end = Instant::now() + Duration::from_secs(5);
+        while !done(self) {
+            assert!(Instant::now() < end, "waited in vain");
+            std::thread::sleep(Duration::from_millis(10));
+            self.step();
+        }
+    }
+}
+
+fn game() -> (Runtime, MockServer) {
+    let runtime = Runtime::new().expect("a runtime for the mock server");
+    let frames = sample_frames(3).into_iter().map(|mut frame| {
+        let state = Some(VehicleState { name: "Testschiff".to_owned(), ..Default::default() });
+        frame.vehicle = Some(VehicleFrame { state });
+        frame
+    });
+    let mock = runtime.block_on(MockServer::builder().frames(frames).passphrase("right").start());
+    (runtime, mock)
+}
+
+#[test]
+fn the_first_start_asks_for_the_passphrase() {
+    let window = Window::open(None);
+    assert!(window.has(SETTINGS));
+    assert!(window.shows("OFFLINE"));
+}
+
+#[test]
+fn a_missing_passphrase_is_reported_and_the_window_stays() {
+    let mut window = Window::open(None);
+    window.click_on("Speichern und verbinden");
+    assert!(window.has(SETTINGS) && window.has("Die Passphrase fehlt."));
+}
+
+#[test]
+fn a_public_address_is_refused() {
+    let mut window = Window::open(None);
+    window.enter(Role::PasswordInput, "right");
+    window.enter(Role::TextInput, "8.8.8.8");
+    window.click_on("Speichern und verbinden");
+    assert!(window.has("Nur Adressen im eigenen Netz sind erlaubt, weil das Spiel unverschlüsselt sendet."));
+}
+
+#[test]
+fn a_rejected_passphrase_can_be_corrected_with_enter() {
+    let (_runtime, mock) = game();
+    let mut window = Window::open(None);
+    window.enter(Role::TextInput, &mock.addr().to_string());
+    window.enter(Role::PasswordInput, "wrong");
+    window.click_on("Speichern und verbinden");
+    window.wait_until(|window| window.has(REJECTED));
+
+    window.enter(Role::PasswordInput, "right");
+    window.press(Key::Enter);
+    assert!(!window.has(SETTINGS));
+    window.wait_until(|window| window.shows("Testschiff"));
+    assert!(window.shows("VERBUNDEN"));
+    assert!(mock.counters().trigger_calls.is_empty());
+}
+
+#[test]
+fn a_rejection_does_not_reopen_closed_settings() {
+    let (_runtime, mock) = game();
+    let mut window = Window::open(None);
+    window.enter(Role::TextInput, &mock.addr().to_string());
+    window.enter(Role::PasswordInput, "wrong");
+    window.click_on("Speichern und verbinden");
+    window.wait_until(|window| window.has(REJECTED));
+    window.click_on("Schließen");
+    window.0.run_steps(5);
+    assert!(!window.has(SETTINGS));
+    assert!(window.shows("DAS SPIEL HAT DIE PASSPHRASE ABGELEHNT"));
+}
+
+#[test]
+fn f2_opens_the_settings_and_escape_drops_the_changes() {
+    let mut window = Window::open(Some(0.0));
+    assert!(!window.has(SETTINGS));
+    window.press(Key::F2);
+    window.enter(Role::TextInput, "10.0.0.1");
+    window.press(Key::Escape);
+    assert!(!window.has(SETTINGS));
+    window.press(Key::F2);
+    window.0.run();
+    assert_eq!(window.0.get_by_role(Role::TextInput).value().as_deref(), Some("127.0.0.1:2942"));
+}
+
+#[test]
+fn the_demo_starts_from_the_settings_and_ends_in_the_menu() {
+    let mut window = Window::open(None);
+    window.click_on("Demo ansehen");
+    assert!(!window.has(SETTINGS));
+    assert!(window.shows("Demo Pathfinder") && window.shows("DEMO"));
+    window.choose("Demo beenden");
+    // Without a passphrase there is nothing to return to.
+    assert!(window.has(SETTINGS));
+    assert!(!window.shows("DEMO"));
+    window.choose("Demo starten");
+    assert!(!window.has(SETTINGS));
+    assert!(window.shows("DEMO"));
+}
+
+#[test]
+fn the_demo_starts_at_the_given_second() {
+    // The last part of the demo is on foot.
+    assert!(Window::open(Some(100.0)).shows("Zu Fuß"));
+}
+
+#[test]
+fn f11_and_a_double_click_switch_the_full_screen() {
+    for fullscreen in [false, true] {
+        let mut window = Window::open(Some(0.0));
+        window.set_fullscreen(fullscreen);
+        let expected = ViewportCommand::Fullscreen(!fullscreen);
+        assert_eq!(window.press(Key::F11), std::slice::from_ref(&expected));
+        assert_eq!(window.click(MIDDLE, PointerButton::Primary), []);
+        assert_eq!(window.click(MIDDLE, PointerButton::Primary), std::slice::from_ref(&expected));
+        let entry = if fullscreen { "Vollbild verlassen (F11)" } else { "Vollbild (F11)" };
+        assert_eq!(window.choose(entry), [expected]);
+    }
+}
+
+#[test]
+fn escape_closes_the_settings_first_and_then_the_full_screen() {
+    let mut window = Window::open(Some(0.0));
+    window.set_fullscreen(true);
+    window.press(Key::F2);
+    assert_eq!(window.press(Key::Escape), []);
+    assert!(!window.has(SETTINGS));
+    assert_eq!(window.press(Key::Escape), [ViewportCommand::Fullscreen(false)]);
+    window.set_fullscreen(false);
+    assert_eq!(window.press(Key::Escape), []);
+}
+
+#[test]
+fn the_menu_opens_the_settings_and_closes_the_program() {
+    let mut window = Window::open(Some(0.0));
+    window.choose("Einstellungen (F2)");
+    assert!(window.has(SETTINGS));
+    assert_eq!(window.choose("Beenden"), [ViewportCommand::Close]);
+}
+
+#[test]
+fn staying_on_top_is_switched_in_the_menu_and_kept() {
+    let mut window = Window::open(Some(0.0));
+    let level = ViewportCommand::WindowLevel;
+    assert_eq!(window.choose("Immer im Vordergrund"), [level(WindowLevel::AlwaysOnTop)]);
+    let mut memory = Memory::default();
+    window.0.state_mut().save(&mut memory);
+
+    let memory: &'static Memory = Box::leak(Box::new(memory));
+    let mut window = Window(Harness::builder().with_size([1280.0, 720.0]).build_eframe(move |cc| {
+        cc.storage = Some(memory);
+        App::new(cc, Some(0.0))
+    }));
+    assert_eq!(window.choose("Nicht mehr im Vordergrund halten"), [level(WindowLevel::Normal)]);
+}

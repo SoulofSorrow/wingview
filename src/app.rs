@@ -179,11 +179,11 @@ impl App {
                 ui.label("2. Stelle Game Telemetry auf Yes. Für Bildrate und Ping auch Game Telemetry Debug Info.");
                 ui.label("3. Klicke auf Game Telemetry Passphrase, um sie zu kopieren, und füge sie hier ein.");
                 ui.add_space(6.0);
-                ui.label(RichText::new("Passphrase").color(color::DIM));
+                let name = ui.label(RichText::new("Passphrase").color(color::DIM));
                 let field = egui::TextEdit::singleline(&mut draft.passphrase).password(true).desired_width(f32::INFINITY);
-                let entered = ui.add(field).lost_focus() && ui.input(|input| input.key_pressed(Key::Enter));
-                ui.label(RichText::new("Adresse (auf demselben PC unverändert lassen)").color(color::DIM));
-                ui.add(egui::TextEdit::singleline(&mut draft.address).desired_width(f32::INFINITY));
+                let entered = ui.add(field).labelled_by(name.id).lost_focus() && ui.input(|input| input.key_pressed(Key::Enter));
+                let name = ui.label(RichText::new("Adresse (auf demselben PC unverändert lassen)").color(color::DIM));
+                ui.add(egui::TextEdit::singleline(&mut draft.address).desired_width(f32::INFINITY)).labelled_by(name.id);
                 if let Some(problem) = self.problem {
                     ui.label(RichText::new(problem).color(color::CAUTION));
                 }
