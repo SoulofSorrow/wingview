@@ -1,0 +1,10 @@
+Licenses of the Rust crates bundled in WingView. Written by `make notices`.
+The Star Citizen SDK crates (sc-*) are under the terms in third_party/star-citizen/LICENSE.
+{{#each licenses}}
+
+================================================================================
+{{{name}}}
+Used by:{{#each used_by}} {{crate.name}} {{crate.version}}{{#unless @last}},{{/unless}}{{/each}}
+--------------------------------------------------------------------------------
+{{{text}}}
+{{/each}}

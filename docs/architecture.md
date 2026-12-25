@@ -1,0 +1,35 @@
+# Architecture
+
+One Rust crate, a library with a thin binary. GUI: `eframe`/`egui` with OpenGL (`glow`).
+
+| File | Responsibility |
+| --- | --- |
+| `src/main.rs` | Window options, `--demo [second]` |
+| `src/app.rs` | `App`: source of the data, keys, menu, settings window |
+| `src/link.rs` | `Link`: connection through `sc-telemetry-client`, own Tokio runtime, `read()` returns `Reading` or `Waiting` |
+| `src/demo.rs` | `reading(seconds)`: invented flight of `LENGTH` seconds, also used by tests and `examples/mock_game.rs` |
+| `src/alerts.rs` | `AlertWatch`: which `Alert` is on |
+| `src/overview.rs` | `draw()`: header, arrangement of the panels, messages, alert frame |
+| `src/panels.rs` | One function per panel |
+| `src/hud.rs` | Drawing primitives, colors, font |
+| `src/format.rs` | German number formats, handling of values that are not finite |
+| `src/settings.rs` | Input checks, storage, DPAPI encryption |
+| `build.rs` | Icon and version information of the Windows program |
+
+## Data flow
+
+1. `Link::open` starts the client task. It publishes frames on watch channels and requests a repaint for each frame.
+2. `App::ui` calls `Link::read`, which adds the kept contract, `dead` and `stale` (no new `header.sequence` for 5 s).
+3. `overview::draw` paints the frame. No state is kept between frames except in `AlertWatch`.
+
+## Layout rules
+
+- Panels draw in logical units. The design is 1920 x 1080, or 1080 x 1920 for upright windows. `Hud::new` picks the larger fit and scales it.
+- Without a vehicle, `Hud::zoomed` enlarges the player panels.
+- Only the settings window and the context menu react to the mouse. Panels never look like buttons.
+
+## Security
+
+- The passphrase is stored with `CryptProtectData` (key of the Windows account). On other systems it is not stored.
+- `settings::parse_address` accepts only loopback, private and link-local addresses, because the game does not encrypt the connection.
+- `trigger_game_action` is never called. `tests/link.rs` checks that the mock received no action.
