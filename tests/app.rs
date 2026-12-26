@@ -3,9 +3,11 @@
 mod common;
 
 use std::{
+    cell::RefCell,
     collections::HashMap,
     io::{BufRead, BufReader},
     net::TcpStream,
+    rc::Rc,
     time::{Duration, Instant},
 };
 
@@ -18,7 +20,7 @@ use egui_kittest::{Harness, kittest::Queryable};
 use sc_telemetry_mock::{MockServer, sample_frames};
 use sc_telemetry_proto::v1::{VehicleFrame, VehicleState};
 use tokio::runtime::Runtime;
-use wingview::{app::App, tablet::PORT};
+use wingview::{alerts::Alert, app::App, sound::Output, tablet::PORT};
 
 const SETTINGS: &str = "Verbindung zum Spiel";
 const REJECTED: &str = "Das Spiel hat die Passphrase abgelehnt. Kopiere sie im Spiel neu.";
@@ -41,13 +43,30 @@ impl eframe::Storage for Memory {
     fn flush(&mut self) {}
 }
 
+/// Writes down what would be played, so that the tests stay silent.
+#[derive(Clone, Default)]
+struct Recorder(Rc<RefCell<Vec<(String, Alert)>>>);
+
+impl Output for Recorder {
+    fn devices(&self) -> Vec<String> {
+        vec!["Lautsprecher".to_owned(), "Kopfhörer".to_owned()]
+    }
+    fn play(&self, device: &str, alert: Alert) {
+        self.0.borrow_mut().push((device.to_owned(), alert));
+    }
+}
+
 struct Window(Harness<'static, App>);
 
 impl Window {
     fn open(demo_at: Option<f64>) -> Self {
+        Self::with_sound(demo_at, Recorder::default())
+    }
+
+    fn with_sound(demo_at: Option<f64>, output: Recorder) -> Self {
         // Short steps, so that two clicks count as a double click.
         let builder = Harness::builder().with_size([1280.0, 720.0]).with_step_dt(0.02);
-        Self(builder.build_eframe(move |cc| App::new(cc, demo_at)))
+        Self(builder.build_eframe(move |cc| App::new(cc, demo_at, Box::new(output))))
     }
 
     /// Runs one frame and returns what the program asks of the window.
@@ -267,7 +286,7 @@ fn staying_on_top_is_switched_in_the_menu_and_kept() {
     let memory: &'static Memory = Box::leak(Box::new(memory));
     let mut window = Window(Harness::builder().with_size([1280.0, 720.0]).build_eframe(move |cc| {
         cc.storage = Some(memory);
-        App::new(cc, Some(0.0))
+        App::new(cc, Some(0.0), Box::new(Recorder::default()))
     }));
     assert_eq!(window.choose("Nicht mehr im Vordergrund halten"), [level(WindowLevel::Normal)]);
 }
@@ -305,4 +324,52 @@ fn the_player_distributes_the_panels_and_opens_the_door() {
     assert!(TcpStream::connect(("127.0.0.1", PORT)).is_err());
     window.press(Key::Escape);
     assert!(!window.has("Anzeigen verteilen"));
+}
+
+#[test]
+fn the_player_chooses_where_alerts_are_played() {
+    let sounds = Recorder::default();
+    // The shields of the demo are low at this second.
+    let mut window = Window::with_sound(Some(53.0), sounds.clone());
+    window.step();
+    assert_eq!(sounds.0.take(), [(String::new(), Alert::ShieldsLow)]);
+
+    window.choose("Tonausgabe");
+    window.click_on("Kopfhörer");
+    window.click_on("Probeton");
+    assert_eq!(sounds.0.take(), [("Kopfhörer".to_owned(), Alert::ShieldsLow)]);
+    window.press(Key::Escape);
+    assert!(!window.has("Probeton"));
+
+    let mut memory = Memory::default();
+    window.0.state_mut().save(&mut memory);
+    assert_eq!(memory.0["sound_device"], "Kopfhörer");
+}
+
+#[test]
+fn a_disconnected_device_is_reported() {
+    let memory: &'static mut Memory = Box::leak(Box::default());
+    eframe::Storage::set_string(memory, "sound_device", "Headset".to_owned());
+    let memory: &'static Memory = memory;
+    let mut window = Window(Harness::builder().with_size([1280.0, 720.0]).with_step_dt(0.02).build_eframe(move |cc| {
+        cc.storage = Some(memory);
+        App::new(cc, Some(0.0), Box::new(Recorder::default()))
+    }));
+    window.choose("Tonausgabe");
+    assert!(window.has("Headset ist nicht angeschlossen. Solange bleibt WingView stumm."));
+}
+
+#[test]
+fn switched_off_alerts_stay_silent() {
+    let memory: &'static mut Memory = Box::leak(Box::default());
+    eframe::Storage::set_string(memory, "alert_sound", "false".to_owned());
+    let memory: &'static Memory = memory;
+    let sounds = Recorder::default();
+    let output = sounds.clone();
+    let mut window = Window(Harness::builder().with_size([1280.0, 720.0]).build_eframe(move |cc| {
+        cc.storage = Some(memory);
+        App::new(cc, Some(53.0), Box::new(output))
+    }));
+    window.step();
+    assert!(sounds.0.borrow().is_empty());
 }

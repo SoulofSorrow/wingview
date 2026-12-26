@@ -5,10 +5,11 @@ One Rust crate, a library with a thin binary. GUI: `eframe`/`egui` with OpenGL (
 | File | Responsibility |
 | --- | --- |
 | `src/main.rs` | Window options, `--demo [second]` |
-| `src/app.rs` | `App`: source of the data, keys, menu, settings window |
+| `src/app.rs` | `App`: source of the data, keys, menu, windows for settings, panels and sound |
 | `src/link.rs` | `Link`: connection through `sc-telemetry-client`, own Tokio runtime, `read()` returns `Reading` or `Waiting` |
 | `src/demo.rs` | `reading(seconds)`: invented flight of `LENGTH` seconds, also used by tests and `examples/mock_game.rs` |
 | `src/alerts.rs` | `AlertWatch`: which `Alert` is on |
+| `src/sound.rs` | `Bell`: when a sound starts; `Output`: where it is played; `Speakers`: Windows (waveOut) |
 | `src/overview.rs` | `draw()`: header, arrangement of the panels, messages, alert frame |
 | `src/layout.rs` | `Panel`: names, sizes; `arrange()`: columns and zoom for any selection of panels |
 | `src/tablet.rs` | `Tablet`: TCP server for WingPad, see [shared-layout.md](shared-layout.md) |
@@ -21,26 +22,27 @@ One Rust crate, a library with a thin binary. GUI: `eframe`/`egui` with OpenGL (
 ## Data flow
 
 1. `Link::open` starts the client task. It publishes frames on watch channels and requests a repaint for each frame.
-2. `App::ui` calls `Link::read`, which adds the kept contract, `dead` and `stale` (no new `header.sequence` for 5 s).
-3. `overview::draw` paints the frame. No state is kept between frames except in `AlertWatch`.
+2. `App::logic` calls `Link::read`, which adds the kept contract, `dead`, `downs` and `stale` (no new `header.sequence` for 5 s). It also runs while the window is minimized.
+3. `AlertWatch` decides which alerts are on, `Bell` which sound starts. `Output::play` returns at once; each sound has its own thread.
+4. `App::ui` calls `overview::draw`, which paints the frame. No state is kept between frames except in `AlertWatch` and `Bell`.
 
 ## Layout rules
 
 - Panels draw in logical units. The design is 1920 x 1080, or 1080 x 1920 for upright windows. `Hud::new` picks the larger fit and scales it.
 - `layout::arrange` splits the panels into columns so that the zoom is as large as possible. Without a vehicle, or with panels on the tablet, the rest is shown larger.
-- Only the settings window, the distribution window and the context menu react to the mouse. Panels never look like buttons.
+- Only the settings window, the distribution window, the sound window and the context menu react to the mouse. Panels never look like buttons.
 
 ## Tests
 
 | File | Checks |
 | --- | --- |
-| `tests/app.rs` | Settings window, menu, keys, rejected passphrase, connection to the mock, with `egui_kittest` and without a real window |
+| `tests/app.rs` | Settings window, sound window, menu, keys, rejected passphrase, connection to the mock, with `egui_kittest` and without a real window |
 | `tests/panels.rs` | Each panel shows the right value, at the right label and in the right color |
 | `tests/overview.rs` | Every state can be drawn in many window sizes |
 | `tests/link.rs` | Connection against the SDK mock |
 | `tests/tablet.rs` | Protocol against a stand-in for WingPad |
 | `tests/common/mod.rs` | `Screen`: reads the texts back from the painted shapes |
-| `src/*.rs` | Unit tests of alerts, formats, settings, error texts, arguments |
+| `src/*.rs` | Unit tests of alerts, sounds, formats, settings, error texts, arguments |
 
 ## Security
 

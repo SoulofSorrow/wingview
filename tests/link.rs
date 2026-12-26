@@ -127,3 +127,14 @@ fn an_answer_that_is_not_from_the_game_is_reported() {
     let waiting = wait(&mut link, Duration::from_secs(5), |reading| matches!(reading, Err(Waiting::Trouble)));
     assert!(waiting.is_err());
 }
+
+#[test]
+fn going_down_is_counted() {
+    let mut frames = vec![frame(1), event(2, GameEventType::ActorDowned)];
+    frames.extend((3..20).map(frame));
+    frames.push(event(20, GameEventType::ActorDowned));
+    let (_runtime, _mock) = start(MockServer::builder().frames(frames).passphrase("words"));
+    let mut link = open(_mock.addr().to_string(), "words");
+    wait(&mut link, Duration::from_secs(5), |reading| reading.as_ref().is_ok_and(|reading| reading.downs == 2))
+        .expect("down twice");
+}

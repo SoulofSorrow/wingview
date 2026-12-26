@@ -15,6 +15,8 @@ const KEY_SECRET: &str = "passphrase_protected";
 const KEY_ON_TOP: &str = "always_on_top";
 const KEY_SHARED: &str = "shared_with_tablet";
 const KEY_ON_TABLET: &str = "on_tablet";
+const KEY_SOUND: &str = "alert_sound";
+const KEY_SOUND_DEVICE: &str = "sound_device";
 
 /// The settings of the player.
 #[derive(Clone, PartialEq, Eq)]
@@ -29,6 +31,10 @@ pub struct Settings {
     pub shared: bool,
     /// The panels that the tablet shows while it is connected.
     pub on_tablet: Vec<Panel>,
+    /// Whether alerts make a sound.
+    pub sound: bool,
+    /// Name of the device that plays them. Empty means the default device of Windows.
+    pub sound_device: String,
 }
 
 impl Default for Settings {
@@ -39,6 +45,8 @@ impl Default for Settings {
             always_on_top: false,
             shared: false,
             on_tablet: Vec::new(),
+            sound: true,
+            sound_device: String::new(),
         }
     }
 }
@@ -57,6 +65,8 @@ impl Settings {
             always_on_top: storage.get_string(KEY_ON_TOP).as_deref() == Some("true"),
             shared: storage.get_string(KEY_SHARED).as_deref() == Some("true"),
             on_tablet: layout::split(&storage.get_string(KEY_ON_TABLET).unwrap_or_default()),
+            sound: storage.get_string(KEY_SOUND).as_deref() != Some("false"),
+            sound_device: storage.get_string(KEY_SOUND_DEVICE).unwrap_or_default(),
         }
     }
 
@@ -66,6 +76,8 @@ impl Settings {
         storage.set_string(KEY_ON_TOP, self.always_on_top.to_string());
         storage.set_string(KEY_SHARED, self.shared.to_string());
         storage.set_string(KEY_ON_TABLET, layout::join(self.on_tablet.iter().copied()));
+        storage.set_string(KEY_SOUND, self.sound.to_string());
+        storage.set_string(KEY_SOUND_DEVICE, self.sound_device.clone());
         let protected = if self.passphrase.is_empty() { None } else { secret::protect(self.passphrase.as_bytes()) };
         match protected {
             Some(bytes) => storage.set_string(KEY_SECRET, to_hex(&bytes)),
@@ -234,6 +246,8 @@ mod tests {
             always_on_top: true,
             shared: true,
             on_tablet: vec![Panel::Warnings, Panel::Tech],
+            sound: false,
+            sound_device: "Kopfhörer".to_owned(),
             ..Default::default()
         };
         let mut memory = Memory::default();
@@ -243,6 +257,8 @@ mod tests {
         let loaded = Settings::load(&memory);
         assert!(loaded.always_on_top && loaded.shared);
         assert_eq!(loaded.on_tablet, settings.on_tablet);
+        assert!(!loaded.sound && Settings::load(&Memory::default()).sound);
+        assert_eq!(loaded.sound_device, "Kopfhörer");
         // Only Windows offers the key store.
         assert_eq!(loaded.passphrase, if cfg!(windows) { "secret-words" } else { "" });
     }

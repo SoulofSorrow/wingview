@@ -11,7 +11,7 @@ Dieses Projekt ist inoffiziell und unabhängig. Roberts Space Industries und Clo
 - **Quantum-Antrieb und Waffen:** Ziel, Ankunft, Entfernung, Hochfahren und Kalibrieren; jede Waffe mit Zustand, Täuschkörper und Störkörper.
 - **Spieler:** Gesundheit, Sauerstoff, Nahrung, Wasser, Puls, Temperaturen, Luft, Strahlung, Ort, Zuständigkeit, Waffenruhe, Geld, CrimeStat, verfolgter Auftrag.
 - **Computer:** Bildrate, Ping, Paketverlust, Serverleistung, Grafikspeicher, Shard.
-- **Alarme:** ein pulsierender Rahmen bei Raketen, Treffern, schwachen Schilden und kurz vor dem Ende eines Quantum-Sprungs.
+- **Alarme:** ein pulsierender Rahmen und ein Ton bei Raketen, Treffern, Kampfunfähigkeit, schwachen Schilden, wenig Treibstoff und kurz vor dem Ende eines Quantum-Sprungs.
 
 Zu Fuß füllen die Spielerdaten den ganzen Bildschirm. Die Anzeige passt sich jeder Fenstergröße an, quer und hochkant.
 
@@ -36,6 +36,10 @@ Zu Fuß füllen die Spielerdaten den ganzen Bildschirm. Die Anzeige passt sich j
 | F2 | Einstellungen |
 
 `wingview.exe --demo` zeigt einen erfundenen Flug ohne das Spiel.
+
+## Ton
+
+Öffne mit Rechtsklick **Tonausgabe**, um die Alarmtöne ein- oder auszuschalten und das Gerät zu wählen, das sie abspielt. **Probeton** spielt einen Ton zum Testen. Ist das gewählte Gerät nicht angeschlossen, bleibt WingView stumm. Die Lautstärke stellst du im Lautstärkemixer von Windows ein.
 
 ## Zusammen mit WingPad
 

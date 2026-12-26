@@ -1,7 +1,10 @@
 //! The connection to the game. It only reads: no function of this program triggers an action.
 
 use std::{
-    sync::Arc,
+    sync::{
+        Arc,
+        atomic::{AtomicU64, Ordering},
+    },
     time::{Duration, Instant},
 };
 
@@ -9,7 +12,7 @@ use eframe::egui;
 use sc_telemetry_client::{
     ConnectionStatus, Dial, GameTask, LifeEvent, LifeEvents, Passphrase, Receivers, channels, stream,
 };
-use sc_telemetry_proto::v1::{ContractDetails, TelemetryStreamResponse};
+use sc_telemetry_proto::v1::{ContractDetails, TelemetryStreamResponse, game_event::GameEventType};
 use tokio::runtime::Runtime;
 
 /// Values older than this are shown as outdated.
@@ -43,6 +46,8 @@ pub struct Reading {
     pub contract: Option<Arc<ContractDetails>>,
     /// Whether the character is dead.
     pub dead: bool,
+    /// How often the character went down since the connection was opened.
+    pub downs: u64,
     /// Whether the values stopped changing.
     pub stale: bool,
 }
@@ -55,6 +60,7 @@ pub struct Link {
     sequence: Option<u64>,
     fresh_at: Instant,
     life_before: u64,
+    downs: Arc<AtomicU64>,
     // Last field: the tasks above run on it.
     _runtime: Runtime,
 }
@@ -81,10 +87,16 @@ impl Link {
         );
         drop(entered);
         let (mut frames, mut status) = (receivers.frames.clone(), receivers.status.clone());
+        let downs = Arc::new(AtomicU64::new(0));
+        let counter = downs.clone();
         runtime.spawn(async move {
             loop {
                 let changed = tokio::select! {
-                    changed = frames.changed() => changed,
+                    changed = frames.changed() => {
+                        // Counted here and not in `read`, which does not see every frame.
+                        counter.fetch_add(frames.borrow_and_update().as_ref().map_or(0, downs_in), Ordering::Relaxed);
+                        changed
+                    }
                     changed = status.changed() => changed,
                 };
                 if changed.is_err() {
@@ -100,6 +112,7 @@ impl Link {
             sequence: None,
             fresh_at: Instant::now(),
             life_before: 0,
+            downs,
             _runtime: runtime,
         })
     }
@@ -132,6 +145,7 @@ impl Link {
             frame,
             contract,
             dead: is_dead(life, self.life_before),
+            downs: self.downs.load(Ordering::Relaxed),
             stale: self.fresh_at.elapsed() >= STALE_AFTER,
         })
     }
@@ -145,6 +159,12 @@ impl Drop for Link {
 
 fn is_dead(life: LifeEvents, seen_before: u64) -> bool {
     life.seq != seen_before && life.last == Some(LifeEvent::Died)
+}
+
+/// The client reports deaths, but not going down.
+fn downs_in(frame: &TelemetryStreamResponse) -> u64 {
+    let events = frame.events.iter().flat_map(|frame| &frame.events);
+    events.filter(|event| event.r#type() == GameEventType::ActorDowned).count() as u64
 }
 
 /// The client only passes on text, so the text has to tell the cases apart.

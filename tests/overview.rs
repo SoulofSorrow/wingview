@@ -110,7 +110,7 @@ fn empty_and_broken_frames_are_survived() {
     ];
     for frame in frames {
         for (dead, stale) in [(false, false), (true, false), (false, true)] {
-            draw(&ctx, Ok(&Reading { frame: frame.clone(), contract: None, dead, stale }), None);
+            draw(&ctx, Ok(&Reading { frame: frame.clone(), contract: None, dead, downs: 0, stale }), None);
         }
     }
 }

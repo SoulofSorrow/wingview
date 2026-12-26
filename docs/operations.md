@@ -24,6 +24,8 @@ make demo
 make mock      # prints address and passphrase; enter both with F2
 ```
 
+`make test` needs TCP port 2943. Close WingView first if it shares its layout, otherwise `the_player_distributes_the_panels_and_opens_the_door` fails.
+
 Test coverage (needs `cargo install cargo-llvm-cov` and `rustup component add llvm-tools-preview`):
 
 ```bash

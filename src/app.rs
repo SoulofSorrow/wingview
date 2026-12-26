@@ -5,13 +5,14 @@ use std::time::{Duration, Instant};
 use eframe::egui::{self, Align2, Key, RichText, ViewportCommand, WindowLevel};
 
 use crate::{
-    alerts::AlertWatch,
+    alerts::{ActiveAlerts, Alert, AlertWatch},
     demo,
     hud::{self, color},
     layout::{self, Panel},
     link::{Link, Reading, Waiting},
     overview::{self, Scene},
     settings::Settings,
+    sound::{Bell, Output},
     tablet::{self, Tablet},
 };
 
@@ -33,6 +34,11 @@ pub struct App {
     settings: Settings,
     source: Source,
     alerts: AlertWatch,
+    bell: Bell,
+    output: Box<dyn Output>,
+    /// The values of this moment and their most urgent alert.
+    reading: Result<Reading, Waiting>,
+    alert: Option<Alert>,
     started: Instant,
     /// The settings being edited, while their window is open.
     draft: Option<Settings>,
@@ -44,11 +50,14 @@ pub struct App {
     distributing: bool,
     /// Why the layout cannot be shared.
     tablet_problem: Option<&'static str>,
+    /// The connected sound devices, while the window for the sound output is open.
+    devices: Option<Vec<String>>,
 }
 
 impl App {
     /// `demo_at` starts the demo at that second instead of connecting to the game.
-    pub fn new(cc: &eframe::CreationContext<'_>, demo_at: Option<f64>) -> Self {
+    /// Alerts are played through `output`.
+    pub fn new(cc: &eframe::CreationContext<'_>, demo_at: Option<f64>, output: Box<dyn Output>) -> Self {
         hud::install_font(&cc.egui_ctx);
         cc.egui_ctx.set_theme(egui::Theme::Dark);
         cc.egui_ctx.all_styles_mut(|style| {
@@ -82,6 +91,10 @@ impl App {
             settings,
             source: Source::None,
             alerts: AlertWatch::default(),
+            bell: Bell::default(),
+            output,
+            reading: Err(Waiting::ForSetup),
+            alert: None,
             started: Instant::now(),
             draft: None,
             problem: None,
@@ -89,6 +102,7 @@ impl App {
             tablet: None,
             distributing: false,
             tablet_problem: None,
+            devices: None,
         };
         app.share();
         if let Some(at) = demo_at {
@@ -137,8 +151,19 @@ impl App {
         }
     }
 
-    fn open_settings(&mut self) {
+    fn close_windows(&mut self) {
+        self.draft = None;
         self.distributing = false;
+        self.devices = None;
+    }
+
+    /// Whether one of the windows covers the overview.
+    fn is_covered(&self) -> bool {
+        self.draft.is_some() || self.distributing || self.devices.is_some()
+    }
+
+    fn open_settings(&mut self) {
+        self.close_windows();
         self.problem = None;
         self.draft = Some(self.settings.clone());
     }
@@ -150,8 +175,7 @@ impl App {
                 self.open_settings();
             }
         } else {
-            self.draft = None;
-            self.distributing = false;
+            self.close_windows();
             self.source = Source::Demo(Instant::now());
         }
     }
@@ -164,9 +188,8 @@ impl App {
         if pressed(Key::F2) && self.draft.is_none() {
             self.open_settings();
         } else if pressed(Key::Escape) {
-            if self.draft.is_some() || self.distributing {
-                self.draft = None;
-                self.distributing = false;
+            if self.is_covered() {
+                self.close_windows();
             } else if is_fullscreen(ctx) {
                 toggle_fullscreen(ctx);
             }
@@ -180,8 +203,12 @@ impl App {
             self.open_settings();
         }
         if ui.button("Anzeigen verteilen").clicked() {
-            self.draft = None;
+            self.close_windows();
             self.distributing = true;
+        }
+        if ui.button("Tonausgabe").clicked() {
+            self.close_windows();
+            self.devices = Some(self.output.devices());
         }
         let label = if is_fullscreen(&ctx) { "Vollbild verlassen (F11)" } else { "Vollbild (F11)" };
         if ui.button(label).clicked() {
@@ -311,21 +338,71 @@ impl App {
             self.distributing = false;
         }
     }
+
+    fn sound_window(&mut self, ctx: &egui::Context) {
+        let Some(devices) = &self.devices else { return };
+        let (mut close, mut test) = (false, false);
+        let Settings { sound, sound_device: chosen, .. } = &mut self.settings;
+        egui::Window::new("Tonausgabe")
+            .anchor(Align2::CENTER_CENTER, egui::Vec2::ZERO)
+            .collapsible(false)
+            .resizable(false)
+            .default_width(560.0)
+            .show(ctx, |ui| {
+                ui.spacing_mut().item_spacing.y = 7.0;
+                ui.checkbox(sound, "Alarmtöne abspielen");
+                ui.add_enabled_ui(*sound, |ui| {
+                    ui.radio_value(chosen, String::new(), "Standardgerät von Windows");
+                    for device in devices {
+                        ui.radio_value(chosen, device.clone(), device);
+                    }
+                    if !chosen.is_empty() && !devices.contains(chosen) {
+                        let text = format!("{chosen} ist nicht angeschlossen. Solange bleibt WingView stumm.");
+                        ui.label(RichText::new(text).color(color::CAUTION));
+                    }
+                });
+                let text = "Töne gibt es bei Raketen, Treffern, Kampfunfähigkeit, Schilden unter 25 %, Treibstoff unter \
+                            15 % und kurz vor dem Ende eines Quantum-Sprungs. Die Lautstärke stellst du im \
+                            Lautstärkemixer von Windows ein.";
+                ui.label(RichText::new(text).size(14.0).color(color::DIM));
+                ui.horizontal(|ui| {
+                    test = ui.add_enabled(*sound, egui::Button::new("Probeton")).clicked();
+                    close = ui.button("Schließen").clicked();
+                });
+            });
+        if test {
+            self.output.play(&self.settings.sound_device, Alert::ShieldsLow);
+            self.devices = Some(self.output.devices());
+        }
+        if close {
+            self.devices = None;
+        }
+    }
 }
 
 impl eframe::App for App {
+    /// Runs even while the window is minimized, so that alerts can be heard then, too.
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.reading = self.read();
+        let now = self.started.elapsed().as_secs_f64();
+        self.alert = self.alerts.update(self.reading.as_ref().ok(), now);
+        let audible = if self.settings.sound { self.alerts.active() } else { ActiveAlerts::default() };
+        if let Some(alert) = self.bell.update(audible, now) {
+            self.output.play(&self.settings.sound_device, alert);
+        }
+        ctx.request_repaint_after(if self.reading.is_ok() { FRAME } else { IDLE });
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         self.keys(&ctx);
-        let reading = self.read();
+        let reading = std::mem::replace(&mut self.reading, Err(Waiting::ForSetup));
         if matches!(reading, Err(Waiting::Rejected)) && !self.rejected {
             self.rejected = true;
             self.open_settings();
             self.problem = Some("Das Spiel hat die Passphrase abgelehnt. Kopiere sie im Spiel neu.");
         }
         let now = self.started.elapsed().as_secs_f64();
-        let current = reading.as_ref().ok().filter(|reading| !reading.stale && !reading.dead);
-        let alert = self.alerts.update(current.map(|reading| &reading.frame), now);
         let demo = matches!(self.source, Source::Demo(_));
         let mut on_tablet: &[Panel] = &[];
         if let Some(tablet) = &self.tablet {
@@ -338,10 +415,10 @@ impl eframe::App for App {
         }
         let scene = Scene {
             reading: reading.as_ref().map_err(|waiting| *waiting),
-            alert,
+            alert: self.alert,
             on_tablet,
             demo,
-            covered: self.draft.is_some() || self.distributing,
+            covered: self.is_covered(),
             pulse: ((now * std::f64::consts::TAU * 1.2).sin() * 0.5 + 0.5) as f32,
         };
         let window = ui.max_rect();
@@ -353,7 +430,7 @@ impl eframe::App for App {
         surface.context_menu(|ui| self.menu(ui));
         self.settings_window(&ctx);
         self.distribution_window(&ctx);
-        ctx.request_repaint_after(if reading.is_ok() { FRAME } else { IDLE });
+        self.sound_window(&ctx);
     }
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {

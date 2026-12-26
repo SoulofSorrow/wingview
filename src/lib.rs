@@ -14,4 +14,5 @@ pub mod link;
 pub mod overview;
 pub mod panels;
 pub mod settings;
+pub mod sound;
 pub mod tablet;
