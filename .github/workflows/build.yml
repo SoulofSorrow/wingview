@@ -1,5 +1,5 @@
 # Gitea mirrors this repository to GitHub. Each push to main is built and tested here, and each
-# tag v* becomes a release on GitHub. `make tag` publishes the release on Gitea.
+# tag v* becomes a release on GitHub. `make tag` pushes such a tag.
 name: Build
 
 on:

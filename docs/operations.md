@@ -10,7 +10,6 @@
 | MinGW-w64 (`gcc-mingw-w64-x86-64` on Debian and Ubuntu) | Only on Linux: linker and resource compiler for Windows |
 | `protoc` (`protobuf-compiler` on Debian and Ubuntu, `winget install Google.Protobuf` on Windows) | Build script of `sc-telemetry-proto` |
 | `cargo-about` | `make notices` |
-| `tea`, logged in to the Gitea server | `make tag` |
 
 `make build` uses the installed Rust toolchain on Windows and cross-compiles on other systems.
 
@@ -40,19 +39,14 @@ The DPAPI code in `src/settings.rs` is compiled only on Windows, so a measuremen
 2. Run `cargo update` for these crates, then `make lint test`.
 3. Copy `LICENSE` and `NOTICE` of the SDK to `third_party/star-citizen/` if they changed.
 
-## Release on Gitea
+## Release
+
+Only GitHub builds releases, never a computer at home. Gitea mirrors the repository to GitHub, including tags. `.github/workflows/build.yml` runs there: each push to `main` is tested and packed on Windows, and each tag `v*` also becomes a release with the ZIP.
 
 1. Set `version` in `Cargo.toml`, run `cargo check`, and add the section to `CHANGELOG.md`.
-2. Run `make notices` if dependencies changed. Commit.
-3. Run `make tag`. It stops on any error and removes the tag again if the release fails.
-
-`make tag` needs the remote `origin` and a login (`tea login add`).
-
-## Release on GitHub
-
-Gitea mirrors the repository to GitHub, including tags. `.github/workflows/build.yml` runs there: each push to `main` is tested and packed on Windows, and each tag `v*` also becomes a release with the ZIP. So `make tag` publishes on both.
+2. Run `make notices` if dependencies changed. Commit and push.
+3. Run `make tag`. It checks, tests and pushes the tag to Gitea. The release is on GitHub some minutes later.
 
 - Push only to Gitea. The mirror overwrites changes made on GitHub.
 - If the token of the mirror is a classic token, it needs the scope `workflow`, otherwise GitHub refuses pushes that change the workflow.
 - The tag must match the version in `Cargo.toml`.
-- If `make tag` fails after the push, it removes the tag on Gitea. Look on GitHub whether a release was published by then, and delete it there.

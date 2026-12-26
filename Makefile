@@ -43,9 +43,10 @@ notices: ## Write the licenses of all bundled crates (needs cargo-about)
 
 package: build ## Pack the program and its licenses into dist/
 	rm -rf dist
-	mkdir -p dist/wingview-$(VERSION)
+	mkdir -p dist/wingview-$(VERSION)/docs
 	cp $(EXE) LICENSE README.md README.de.md dist/wingview-$(VERSION)/
 	cp -r third_party dist/wingview-$(VERSION)/
+	cp -r docs/images dist/wingview-$(VERSION)/docs/
 	cd dist && python3 -m zipfile -c wingview-$(VERSION)-windows.zip wingview-$(VERSION)
 
 notes: ## Write the changelog section of the version to dist/notes.md
@@ -53,20 +54,15 @@ notes: ## Write the changelog section of the version to dist/notes.md
 	@awk -v v="$(VERSION)" 'index($$0, "## [" v "]") == 1 {on=1; next} /^## \[/ {on=0} on' CHANGELOG.md > dist/notes.md
 	@grep -q '[^[:space:]]' dist/notes.md || { echo "CHANGELOG.md has no section for $(VERSION)"; exit 1; }
 
-tag: ## Check, tag and publish the version from Cargo.toml on Gitea (needs tea)
+tag: ## Check and tag the version from Cargo.toml; GitHub builds and publishes it
 	@test -n "$(VERSION)" || { echo "version not found"; exit 1; }
 	@test -z "$$(git status --porcelain)" || { echo "Working tree is not clean"; exit 1; }
 	@! git rev-parse -q --verify "refs/tags/$(TAG)" >/dev/null || { echo "Tag $(TAG) exists already"; exit 1; }
 	@git ls-remote origin >/dev/null || { echo "origin cannot be reached"; exit 1; }
 	@test -z "$$(git ls-remote --tags origin "$(TAG)")" || { echo "Tag $(TAG) exists on origin"; exit 1; }
-	@tea releases list --limit 1 >/dev/null || { echo "tea cannot reach the repository, run: tea login add"; exit 1; }
-	$(MAKE) lint test package notes
+	$(MAKE) notes lint test
 	git tag -a "$(TAG)" -m "$(TAG)"
 	git push origin "$(TAG)" || { git tag -d "$(TAG)"; exit 1; }
-	tea releases create --tag "$(TAG)" --title "$(TAG)" --note-file dist/notes.md \
-		--asset dist/wingview-$(VERSION)-windows.zip \
-		|| { tea releases delete --confirm "$(TAG)" || true; \
-			git push origin ":refs/tags/$(TAG)"; git tag -d "$(TAG)"; exit 1; }
 
 clean: ## Remove build output
 	cargo clean

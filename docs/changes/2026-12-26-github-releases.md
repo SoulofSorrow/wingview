@@ -8,11 +8,11 @@ breaking: false
 # Builds and releases on GitHub
 
 ## Context
-Releases existed only on Gitea, which mirrors to GitHub. The releases should be built on GitHub, too.
+Releases were built on a computer at home and published on Gitea, which mirrors to GitHub. They should be built on GitHub.
 
 ## Change
 - `.github/workflows/build.yml`: tests and builds each push to `main`. A tag `v*` also publishes a release with the ZIP for Windows and the section of `CHANGELOG.md`.
-- `Makefile`: `make notes` writes that section, for `make tag` and for GitHub.
+- `Makefile`: `make notes` writes that section, for `make tag` and for GitHub. `make tag` only checks and pushes the tag; it no longer builds or publishes on Gitea and no longer needs `tea`. The ZIP contains the pictures of the README.
 - READMEs: GitHub Issues as the contact for help and privacy, which the developer terms of the game require.
 
 ## Decisions

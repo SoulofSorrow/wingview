@@ -72,7 +72,7 @@ Solange kein Tablet verbunden ist, zeigt der PC alles. Nötig ist eine WingPad-V
 - Teilst du das Layout, erfährt das Tablet nur die Namen der Anzeigen und deine Änderungen an seinen Deck-Seiten. Die Passphrase wird dabei nie übertragen.
 - Windows verschlüsselt die Passphrase mit deinem Benutzerkonto. Sie liegt in `%APPDATA%\wingview`. Lösche diesen Ordner, um alle Daten zu entfernen.
 - Das Spiel verschlüsselt die Verbindung nicht. WingView lehnt öffentliche Adressen ab.
-- Version 0.2.0 ist gegen ein nachgebautes Spiel und unter Wine getestet, nicht gegen das echte Spiel.
+- Version 0.3.0 ist unter Windows gegen ein nachgebautes Spiel getestet, nicht gegen das echte Spiel.
 - Hilfe und Fragen zum Datenschutz: [Issue auf GitHub öffnen](https://github.com/SoulofSorrow/wingview/issues). Issues sind öffentlich, schreibe dort also nie deine Passphrase hinein.
 
 ## Bauen

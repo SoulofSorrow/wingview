@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
 ### Added
 
 - Window "Eigene Seiten bearbeiten" for the own deck pages of WingPad. See [docs/changes/2026-12-26-own-pages.md](docs/changes/2026-12-26-own-pages.md).
