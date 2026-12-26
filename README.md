@@ -4,6 +4,16 @@ An info display for Star Citizen on a second screen of your PC: ship and player 
 
 This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.
 
+## Screenshots
+
+| In flight | Missile alert |
+| --- | --- |
+| ![In flight](docs/images/flight.jpg) | ![Missile alert](docs/images/alert.jpg) |
+| **On foot** | **Editing own deck pages of WingPad** |
+| ![On foot](docs/images/on-foot.jpg) | ![Editing own deck pages of WingPad](docs/images/own-pages.jpg) |
+
+All pictures show demo data.
+
 ## What it shows
 
 - **Flight:** heading, speed, altitude, climb, G-force, atmosphere, boost, landing gear, VTOL, lights, master mode.

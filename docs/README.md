@@ -13,3 +13,4 @@
 | [changes/2026-12-26-update-check.md](changes/2026-12-26-update-check.md) | Hint at a new version on GitHub |
 | [changes/2026-12-26-github-releases.md](changes/2026-12-26-github-releases.md) | GitHub builds each push and publishes the releases |
 | [changes/2026-12-26-build-on-windows.md](changes/2026-12-26-build-on-windows.md) | `make build` works with the usual Rust toolchain on Windows |
+| [changes/2026-12-26-readme-screenshots.md](changes/2026-12-26-readme-screenshots.md) | Screenshots in both READMEs |

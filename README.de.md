@@ -4,6 +4,16 @@ Eine Infoanzeige für Star Citizen auf dem zweiten Bildschirm deines PCs: Schiff
 
 Dieses Projekt ist inoffiziell und unabhängig. Roberts Space Industries und Cloud Imperium Games unterstützen es nicht und haben es nicht freigegeben.
 
+## Bilder
+
+| Im Flug | Raketenalarm |
+| --- | --- |
+| ![Im Flug](docs/images/flight.jpg) | ![Raketenalarm](docs/images/alert.jpg) |
+| **Zu Fuß** | **Eigene Deck-Seiten von WingPad bearbeiten** |
+| ![Zu Fuß](docs/images/on-foot.jpg) | ![Eigene Deck-Seiten von WingPad bearbeiten](docs/images/own-pages.jpg) |
+
+Alle Bilder zeigen Demo-Daten.
+
 ## Was angezeigt wird
 
 - **Flug:** Kurs, Tempo, Höhe, Steigen, G-Kraft, Atmosphäre, Boost, Fahrwerk, VTOL, Licht, Hauptmodus.
