@@ -61,10 +61,11 @@ impl Desk {
                 pad.answer(if shelf.1 { "busy" } else { "free" }, &shelf.0);
             }
         });
-        let harness = Harness::builder().with_size(size).with_step_dt(0.02).build_eframe(move |cc| {
-            install_style(&cc.egui_ctx);
-            Room { editor: Editor::default(), tablet }
-        });
+        let harness =
+            Harness::builder().with_size(size).with_step_dt(0.02).with_max_steps(50).build_eframe(move |cc| {
+                install_style(&cc.egui_ctx);
+                Room { editor: Editor::default(), tablet }
+            });
         let mut desk = Self { harness, shelf };
         desk.wait_until(|desk| desk.has("Aktion suchen"));
         desk

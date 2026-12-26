@@ -64,8 +64,9 @@ impl Window {
     }
 
     fn with_sound(demo_at: Option<f64>, output: Recorder) -> Self {
-        // Short steps, so that two clicks count as a double click.
-        let builder = Harness::builder().with_size([1280.0, 720.0]).with_step_dt(0.02);
+        // Short steps, so that two clicks count as a double click. Many, since the connection asks for
+        // frames at any time, and more often on a slow computer.
+        let builder = Harness::builder().with_size([1280.0, 720.0]).with_step_dt(0.02).with_max_steps(50);
         Self(builder.build_eframe(move |cc| App::new(cc, demo_at, Box::new(output))))
     }
 
@@ -351,10 +352,12 @@ fn a_disconnected_device_is_reported() {
     let memory: &'static mut Memory = Box::leak(Box::default());
     eframe::Storage::set_string(memory, "sound_device", "Headset".to_owned());
     let memory: &'static Memory = memory;
-    let mut window = Window(Harness::builder().with_size([1280.0, 720.0]).with_step_dt(0.02).build_eframe(move |cc| {
-        cc.storage = Some(memory);
-        App::new(cc, Some(0.0), Box::new(Recorder::default()))
-    }));
+    let mut window = Window(
+        Harness::builder().with_size([1280.0, 720.0]).with_step_dt(0.02).with_max_steps(50).build_eframe(move |cc| {
+            cc.storage = Some(memory);
+            App::new(cc, Some(0.0), Box::new(Recorder::default()))
+        }),
+    );
     window.choose("Tonausgabe");
     assert!(window.has("Headset ist nicht angeschlossen. Solange bleibt WingView stumm."));
 }
@@ -392,12 +395,14 @@ fn with_updates(stored: &[(&str, &str)], ask: fn() -> Option<String>) -> Window 
         memory.0.insert((*key).to_owned(), (*value).to_owned());
     }
     let memory: &'static Memory = Box::leak(Box::new(memory));
-    let mut window = Window(Harness::builder().with_size([1280.0, 720.0]).with_step_dt(0.02).build_eframe(move |cc| {
-        cc.storage = Some(memory);
-        let mut app = App::new(cc, Some(0.0), Box::new(Recorder::default()));
-        app.look_for_updates(ask);
-        app
-    }));
+    let mut window = Window(
+        Harness::builder().with_size([1280.0, 720.0]).with_step_dt(0.02).with_max_steps(50).build_eframe(move |cc| {
+            cc.storage = Some(memory);
+            let mut app = App::new(cc, Some(0.0), Box::new(Recorder::default()));
+            app.look_for_updates(ask);
+            app
+        }),
+    );
     // The answer comes from another thread.
     let end = Instant::now() + Duration::from_millis(300);
     while Instant::now() < end {
