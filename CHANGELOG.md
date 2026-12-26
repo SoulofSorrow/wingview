@@ -10,6 +10,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 - Alert sounds. The window "Tonausgabe" switches them on and off and selects the sound device. See [docs/changes/2026-12-26-sound-output.md](docs/changes/2026-12-26-sound-output.md).
 - Alerts when the player goes down and when fuel runs low. See [docs/changes/2026-12-26-sound-output.md](docs/changes/2026-12-26-sound-output.md).
 
+### Changed
+
+- GitHub builds and tests each push to `main` and publishes a release for each tag. See [docs/changes/2026-12-26-github-releases.md](docs/changes/2026-12-26-github-releases.md).
+
 ### Fixed
 
 - `make build` and `make package` work on Windows with the usual Rust toolchain. See [docs/changes/2026-12-26-build-on-windows.md](docs/changes/2026-12-26-build-on-windows.md).

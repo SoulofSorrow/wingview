@@ -14,7 +14,7 @@ BUILD_FLAGS := --target $(TARGET)
 EXE := target/$(TARGET)/release/wingview.exe
 endif
 
-.PHONY: help build test lint format demo mock notices package tag clean
+.PHONY: help build test lint format demo mock notices package notes tag clean
 
 help: ## Show the targets
 	@grep -E '^[a-z]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -48,6 +48,11 @@ package: build ## Pack the program and its licenses into dist/
 	cp -r third_party dist/wingview-$(VERSION)/
 	cd dist && python3 -m zipfile -c wingview-$(VERSION)-windows.zip wingview-$(VERSION)
 
+notes: ## Write the changelog section of the version to dist/notes.md
+	@mkdir -p dist
+	@awk -v v="$(VERSION)" 'index($$0, "## [" v "]") == 1 {on=1; next} /^## \[/ {on=0} on' CHANGELOG.md > dist/notes.md
+	@grep -q '[^[:space:]]' dist/notes.md || { echo "CHANGELOG.md has no section for $(VERSION)"; exit 1; }
+
 tag: ## Check, tag and publish the version from Cargo.toml on Gitea (needs tea)
 	@test -n "$(VERSION)" || { echo "version not found"; exit 1; }
 	@test -z "$$(git status --porcelain)" || { echo "Working tree is not clean"; exit 1; }
@@ -55,9 +60,7 @@ tag: ## Check, tag and publish the version from Cargo.toml on Gitea (needs tea)
 	@git ls-remote origin >/dev/null || { echo "origin cannot be reached"; exit 1; }
 	@test -z "$$(git ls-remote --tags origin "$(TAG)")" || { echo "Tag $(TAG) exists on origin"; exit 1; }
 	@tea releases list --limit 1 >/dev/null || { echo "tea cannot reach the repository, run: tea login add"; exit 1; }
-	$(MAKE) lint test package
-	@awk -v v="$(VERSION)" 'index($$0, "## [" v "]") == 1 {on=1; next} /^## \[/ {on=0} on' CHANGELOG.md > dist/notes.md
-	@grep -q '[^[:space:]]' dist/notes.md || { echo "CHANGELOG.md has no section for $(VERSION)"; exit 1; }
+	$(MAKE) lint test package notes
 	git tag -a "$(TAG)" -m "$(TAG)"
 	git push origin "$(TAG)" || { git tag -d "$(TAG)"; exit 1; }
 	tea releases create --tag "$(TAG)" --title "$(TAG)" --note-file dist/notes.md \

@@ -1,0 +1,39 @@
+# Gitea mirrors this repository to GitHub. Each push to main is built and tested here, and each
+# tag v* becomes a release on GitHub. `make tag` publishes the release on Gitea.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    # Gitea reads this folder, too.
+    if: github.server_url == 'https://github.com'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install make and protoc
+        run: choco install make protoc --yes --no-progress
+      - name: Test
+        run: make test
+      - name: Pack
+        run: make package notes
+      - name: Publish the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # The file name holds the version of Cargo.toml, so a tag that does not match it fails here.
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" \
+            --notes-file dist/notes.md "dist/wingview-${GITHUB_REF_NAME#v}-windows.zip"

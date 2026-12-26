@@ -46,4 +46,13 @@ The DPAPI code in `src/settings.rs` is compiled only on Windows, so a measuremen
 2. Run `make notices` if dependencies changed. Commit.
 3. Run `make tag`. It stops on any error and removes the tag again if the release fails.
 
-`make tag` needs the remote `origin` and a login (`tea login add`). Neither is set up yet.
+`make tag` needs the remote `origin` and a login (`tea login add`).
+
+## Release on GitHub
+
+Gitea mirrors the repository to GitHub, including tags. `.github/workflows/build.yml` runs there: each push to `main` is tested and packed on Windows, and each tag `v*` also becomes a release with the ZIP. So `make tag` publishes on both.
+
+- Push only to Gitea. The mirror overwrites changes made on GitHub.
+- If the token of the mirror is a classic token, it needs the scope `workflow`, otherwise GitHub refuses pushes that change the workflow.
+- The tag must match the version in `Cargo.toml`.
+- If `make tag` fails after the push, it removes the tag on Gitea. Look on GitHub whether a release was published by then, and delete it there.
