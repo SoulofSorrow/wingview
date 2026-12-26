@@ -2,7 +2,7 @@
 date: 2026-12-26
 type: feature
 scope: build, release
-files: [.github/workflows/build.yml, Makefile, CHANGELOG.md, docs/README.md, docs/operations.md]
+files: [.github/workflows/build.yml, Makefile, CHANGELOG.md, docs/README.md, docs/operations.md, README.md, README.de.md]
 breaking: false
 ---
 # Builds and releases on GitHub
@@ -13,6 +13,7 @@ Releases existed only on Gitea, which mirrors to GitHub. The releases should be 
 ## Change
 - `.github/workflows/build.yml`: tests and builds each push to `main`. A tag `v*` also publishes a release with the ZIP for Windows and the section of `CHANGELOG.md`.
 - `Makefile`: `make notes` writes that section, for `make tag` and for GitHub.
+- READMEs: GitHub Issues as the contact for help and privacy, which the developer terms of the game require.
 
 ## Decisions
 - Built on Windows, not cross-compiled: the tests then cover the Windows code (DPAPI, sound), and the program is built with the same toolchain as with `make build` on Windows.

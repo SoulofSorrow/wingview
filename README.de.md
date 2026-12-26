@@ -63,7 +63,7 @@ Solange kein Tablet verbunden ist, zeigt der PC alles. Nötig ist eine WingPad-V
 - Windows verschlüsselt die Passphrase mit deinem Benutzerkonto. Sie liegt in `%APPDATA%\wingview`. Lösche diesen Ordner, um alle Daten zu entfernen.
 - Das Spiel verschlüsselt die Verbindung nicht. WingView lehnt öffentliche Adressen ab.
 - Version 0.2.0 ist gegen ein nachgebautes Spiel und unter Wine getestet, nicht gegen das echte Spiel.
-- Bevor du das Programm weitergibst, nenne hier einen Kontakt für Hilfe und Datenschutz. Das verlangen die Entwicklerbedingungen des Spiels.
+- Hilfe und Fragen zum Datenschutz: [Issue auf GitHub öffnen](https://github.com/SoulofSorrow/wingview/issues). Issues sind öffentlich, schreibe dort also nie deine Passphrase hinein.
 
 ## Bauen
 
