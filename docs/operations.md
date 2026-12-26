@@ -5,11 +5,14 @@
 | Tool | Purpose |
 | --- | --- |
 | Rust 1.95 or later | Everything |
-| `rustup target add x86_64-pc-windows-gnu` | Windows target |
-| MinGW-w64 (`gcc-mingw-w64-x86-64` on Debian and Ubuntu) | Linker and resource compiler for Windows |
-| `protoc` (`protobuf-compiler`) | Build script of `sc-telemetry-proto` |
+| Visual Studio with the C++ workload | Only on Windows: linker and resource compiler |
+| `rustup target add x86_64-pc-windows-gnu` | Only on Linux: Windows target |
+| MinGW-w64 (`gcc-mingw-w64-x86-64` on Debian and Ubuntu) | Only on Linux: linker and resource compiler for Windows |
+| `protoc` (`protobuf-compiler` on Debian and Ubuntu, `winget install Google.Protobuf` on Windows) | Build script of `sc-telemetry-proto` |
 | `cargo-about` | `make notices` |
 | `tea`, logged in to the Gitea server | `make tag` |
+
+`make build` uses the installed Rust toolchain on Windows and cross-compiles on other systems.
 
 The first build downloads the Star Citizen SDK from GitHub at the tag given in `Cargo.toml`.
 

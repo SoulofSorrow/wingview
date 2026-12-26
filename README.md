@@ -64,7 +64,7 @@ See [docs/operations.md](docs/operations.md).
 
 ```bash
 make test
-make build     # target/x86_64-pc-windows-gnu/release/wingview.exe
+make build     # target/release/wingview.exe, on Linux target/x86_64-pc-windows-gnu/release/wingview.exe
 make demo
 ```
 

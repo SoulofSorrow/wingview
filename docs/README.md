@@ -8,3 +8,4 @@
 | [changes/2026-12-25-initial-app.md](changes/2026-12-25-initial-app.md) | First version |
 | [changes/2026-12-25-close-test-gaps.md](changes/2026-12-25-close-test-gaps.md) | Tests for window, connection errors and panel values |
 | [changes/2026-12-25-shared-layout.md](changes/2026-12-25-shared-layout.md) | Panels can move to WingPad on the tablet |
+| [changes/2026-12-26-build-on-windows.md](changes/2026-12-26-build-on-windows.md) | `make build` works with the usual Rust toolchain on Windows |

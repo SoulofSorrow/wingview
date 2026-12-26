@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 
 ## [Unreleased]
 
+### Fixed
+
+- `make build` and `make package` work on Windows with the usual Rust toolchain. See [docs/changes/2026-12-26-build-on-windows.md](docs/changes/2026-12-26-build-on-windows.md).
+
 ## [0.2.0] - 2026-12-25
 
 ### Added

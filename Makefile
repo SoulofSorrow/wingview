@@ -5,7 +5,14 @@ SHELL := /bin/bash
 VERSION := $(shell sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 TAG := v$(VERSION)
 TARGET := x86_64-pc-windows-gnu
+# Windows builds with its own toolchain, any other system cross-compiles.
+ifeq ($(OS),Windows_NT)
+BUILD_FLAGS :=
+EXE := target/release/wingview.exe
+else
+BUILD_FLAGS := --target $(TARGET)
 EXE := target/$(TARGET)/release/wingview.exe
+endif
 
 .PHONY: help build test lint format demo mock notices package tag clean
 
@@ -13,7 +20,7 @@ help: ## Show the targets
 	@grep -E '^[a-z]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
 
 build: ## Build the Windows program
-	cargo build --release --locked --target $(TARGET)
+	cargo build --release --locked $(BUILD_FLAGS)
 
 test: ## Run all tests
 	cargo test --locked
