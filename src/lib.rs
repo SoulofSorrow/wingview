@@ -7,11 +7,13 @@
 pub mod alerts;
 pub mod app;
 pub mod demo;
+pub mod editor;
 pub mod format;
 pub mod hud;
 pub mod layout;
 pub mod link;
 pub mod overview;
+pub mod pages;
 pub mod panels;
 pub mod settings;
 pub mod tablet;

@@ -1,0 +1,194 @@
+# action	group	english	german	flags (c = needs a long press to confirm)
+v_lights	ship	Lights	Licht	
+v_lights_off	ship	Lights off	Licht aus	
+v_lights_on	ship	Lights on	Licht an	
+v_light_amplification_toggle	ship	Night vision	Nachtsicht	
+v_light_amplification_on	ship	Night vision on	Nachtsicht an	
+v_light_amplification_off	ship	Night vision off	Nachtsicht aus	
+v_flightready	ship	Flight ready	Flugbereit	
+v_toggle_docking_request	ship	Docking	Andocken	
+v_target_hail	ship	Hail target	Ziel anfunken	
+v_eject	ship	Eject	Schleudersitz	c
+v_emergency_exit	ship	Emergency exit	Notausstieg	c
+v_self_destruct	ship	Self destruct	Selbstzerstörung	c
+v_enter_remote_turret_1	ship	Turret 1	Turm 1	
+v_enter_remote_turret_2	ship	Turret 2	Turm 2	
+v_enter_remote_turret_3	ship	Turret 3	Turm 3	
+v_toggle_all_doors	doors	Doors	Türen	
+v_open_all_doors	doors	Open doors	Türen öffnen	
+v_close_all_doors	doors	Close doors	Türen schließen	
+v_toggle_all_doorlocks	doors	Door locks	Türschlösser	
+v_lock_all_doors	doors	Lock doors	Türen sperren	
+v_unlock_all_doors	doors	Unlock doors	Türen entsperren	
+v_toggle_all_portlocks	doors	Port locks	Port-Sperren	
+v_lock_all_ports	doors	Lock ports	Ports sperren	
+v_unlock_all_ports	doors	Unlock ports	Ports entsperren	
+v_operator_mode_cycle_forward	modes	Next mode	Nächster Modus	
+v_operator_mode_cycle_back	modes	Previous mode	Voriger Modus	
+v_set_flight_mode	modes	Flight mode	Flugmodus	
+v_set_guns_mode	modes	Guns mode	Waffenmodus	
+v_set_mining_mode	modes	Mining mode	Bergbaumodus	
+v_set_quantum_mode	modes	Quantum mode	Quantum-Modus	
+v_set_refuel_mode	modes	Refuel mode	Tankmodus	
+v_set_salvage_mode	modes	Salvage mode	Bergungsmodus	
+v_set_scan_mode	modes	Scan mode	Scan-Modus	
+v_master_mode_cycle	modes	SCM / NAV	SCM / NAV	
+v_master_mode_set_nav	modes	NAV mode	NAV-Modus	
+v_master_mode_set_scm	modes	SCM mode	SCM-Modus	
+v_toggle_qdrive_engagement	modes	Quantum jump	Quantum-Sprung	
+v_atc_request	flight	Request landing	Landung anfragen	
+v_atc_loading_area_request	flight	Loading area	Ladezone anfragen	
+v_toggle_landing_system	flight	Landing gear	Fahrwerk	
+v_deploy_landing_system	flight	Gear down	Fahrwerk ausfahren	
+v_retract_landing_system	flight	Gear up	Fahrwerk einfahren	
+v_vtol_toggle	flight	VTOL	VTOL	
+v_vtol_on	flight	VTOL on	VTOL an	
+v_vtol_off	flight	VTOL off	VTOL aus	
+v_transform_cycle	flight	Transform	Umwandeln	
+v_transform_deploy	flight	Wings out	Flügel ausfahren	
+v_transform_retract	flight	Wings in	Flügel einfahren	
+v_ifcs_vector_decoupling_toggle	flight	Decoupled	Entkoppelt	
+v_ifcs_vector_decoupling_on	flight	Decouple	Entkoppeln	
+v_ifcs_vector_decoupling_off	flight	Couple	Koppeln	
+v_ifcs_throttle_swap_mode	flight	Cruise control	Tempomat	
+v_ifcs_throttle_set_sticky	flight	Throttle sticky	Schub haltend	
+v_ifcs_throttle_set_normal	flight	Throttle normal	Schub normal	
+v_ifcs_speed_limiter_toggle	flight	Speed limiter	Tempolimit	
+v_ifcs_speed_limiter_on	flight	Limiter on	Tempolimit an	
+v_ifcs_speed_limiter_off	flight	Limiter off	Tempolimit aus	
+v_ifcs_speed_limiter_up	flight	Limiter up	Limit erhöhen	
+v_ifcs_speed_limiter_down	flight	Limiter down	Limit senken	
+v_ifcs_toggle_gforce_safety	ifcs	G-Safe	G-Safe	
+v_ifcs_gsafe_on	ifcs	G-Safe on	G-Safe an	
+v_ifcs_gsafe_off	ifcs	G-Safe off	G-Safe aus	
+v_ifcs_toggle_esp	ifcs	ESP	ESP	
+v_ifcs_gravity_compensation_toggle	ifcs	Gravity comp.	Gravitationsausgl.	
+v_ifcs_gravity_compensation_on	ifcs	Gravity comp. on	Gravitation an	
+v_ifcs_gravity_compensation_off	ifcs	Gravity comp. off	Gravitation aus	
+v_ifcs_wind_compensation_toggle	ifcs	Wind comp.	Windausgleich	
+v_ifcs_wind_compensation_on	ifcs	Wind comp. on	Windausgl. an	
+v_ifcs_wind_compensation_off	ifcs	Wind comp. off	Windausgl. aus	
+v_ifcs_proximity_assist_toggle	ifcs	Proximity assist	Näherungsassist.	
+v_ifcs_proximity_assist_on	ifcs	Prox. assist on	Näherung an	
+v_ifcs_proximity_assist_off	ifcs	Prox. assist off	Näherung aus	
+v_ifcs_stability_toggle	ifcs	Stability	Stabilität	
+v_ifcs_stability_on	ifcs	Stability on	Stabilität an	
+v_ifcs_stability_off	ifcs	Stability off	Stabilität aus	
+v_ifcs_command_toggle	ifcs	Attitude hold	Lagehaltung	
+v_ifcs_command_on	ifcs	Attitude hold on	Lagehaltung an	
+v_ifcs_command_off	ifcs	Attitude hold off	Lagehaltung aus	
+v_ifcs_core_toggle	ifcs	IFCS core	IFCS-Kern	c
+v_ifcs_core_on	ifcs	IFCS core on	IFCS-Kern an	
+v_ifcs_core_off	ifcs	IFCS core off	IFCS-Kern aus	c
+v_ifcs_reset_gmeter_max	ifcs	Reset G peak	G-Spitze zurücks.	
+v_flight_advanced_hud_toggle	ifcs	Advanced HUD	Erweitertes HUD	
+v_flight_advanced_hud_on	ifcs	Adv. HUD on	Erw. HUD an	
+v_flight_advanced_hud_off	ifcs	Adv. HUD off	Erw. HUD aus	
+v_power_toggle	power	All power	Gesamte Energie	
+v_power_set_on	power	Power on	Energie an	
+v_power_set_off	power	Power off	Energie aus	
+v_power_toggle_shields	power	Shields	Schilde	
+v_power_set_shields_on	power	Shields on	Schilde an	
+v_power_set_shields_off	power	Shields off	Schilde aus	
+v_power_toggle_thrusters	power	Engines	Triebwerke	
+v_power_set_thrusters_on	power	Engines on	Triebwerke an	
+v_power_set_thrusters_off	power	Engines off	Triebwerke aus	
+v_power_toggle_weapons	power	Weapon power	Waffenenergie	
+v_power_set_weapons_on	power	Weapons on	Waffen an	
+v_power_set_weapons_off	power	Weapons off	Waffen aus	
+v_weapon_gimbals_state_toggle	weapons	Gimbals	Gimbals	
+v_weapon_gimbals_state_set_locked	weapons	Lock gimbals	Gimbals sperren	
+v_weapon_gimbals_state_set_unlocked	weapons	Free gimbals	Gimbals frei	
+v_weapon_staggered_fire_toggle	weapons	Staggered fire	Versetztes Feuer	
+v_weapon_staggered_fire_on	weapons	Staggered on	Versetzt an	
+v_weapon_staggered_fire_off	weapons	Staggered off	Versetzt aus	
+v_weapon_pip_combination_type_toggle	weapons	Single pip	Einzel-Pip	
+v_weapon_pip_combination_type_set_single	weapons	Set single pip	Einzel-Pip an	
+v_weapon_pip_combination_type_set_combined_weapon_group	weapons	Group pips	Gruppen-Pips	
+v_weapon_pip_toggle_lead_lag	weapons	Lag pips	Lag-Pips	
+v_weapon_pip_set_lag	weapons	Set lag pips	Lag-Pips an	
+v_weapon_pip_set_lead	weapons	Set lead pips	Lead-Pips an	
+v_weapon_pip_fade_toggle	weapons	Fading pips	Verblassende Pips	
+v_weapon_pip_fade_on	weapons	Pip fade on	Verblassen an	
+v_weapon_pip_fade_off	weapons	Pip fade off	Verblassen aus	
+v_weapon_pip_prec_line_toggle	weapons	Precision lines	Präzisionslinien	
+v_weapon_pip_prec_line_on	weapons	Prec. lines on	Präz.-Linien an	
+v_weapon_pip_prec_line_off	weapons	Prec. lines off	Präz.-Linien aus	
+v_weapon_ui_scale_toggle	weapons	Magnified UI	Vergrößerte UI	
+v_weapon_ui_scale_on	weapons	Magnified UI on	Vergrößern an	
+v_weapon_ui_scale_off	weapons	Magnified UI off	Vergrößern aus	
+v_toggle_mining_laser_type	mining	Switch laser	Laser wechseln	
+v_mining_use_consumable1	mining	Module 1	Modul 1	
+v_mining_use_consumable2	mining	Module 2	Modul 2	
+v_mining_use_consumable3	mining	Module 3	Modul 3	
+v_mining_use_permanent_modifier	mining	Permanent module	Dauermodul	
+v_jettison_volatile_cargo	mining	Jettison volatile	Fracht abwerfen	c
+v_salvage_toggle_gimbal_mode	salvage	Gimbal mode	Gimbal-Modus	
+v_salvage_reset_gimbal	salvage	Reset gimbal	Gimbal zurücks.	
+v_salvage_increase_beam_spacing	salvage	Beam wider	Strahl breiter	
+v_salvage_decrease_beam_spacing	salvage	Beam narrower	Strahl schmaler	
+v_salvage_toggle_beam_spacing_axis	salvage	Beam axis	Strahlachse	
+v_salvage_focus_all_heads	salvage	All heads	Alle Köpfe	
+v_salvage_focus_left	salvage	Left head	Linker Kopf	
+v_salvage_focus_right	salvage	Right head	Rechter Kopf	
+v_salvage_focus_fracture	salvage	Fracture	Zerbrechen	
+v_salvage_focus_disintegrate	salvage	Disintegrate	Zersetzen	
+v_salvage_cycle_modifiers_focused	salvage	Focused module	Fokus-Modul	
+v_salvage_cycle_modifiers_left	salvage	Left module	Linkes Modul	
+v_salvage_cycle_modifiers_right	salvage	Right module	Rechtes Modul	
+v_salvage_cycle_modifiers_structural	salvage	Structural module	Strukturmodul	
+tractor_beam_vehicle_increase_distance	salvage	Tractor further	Traktor weiter	
+tractor_beam_vehicle_decrease_distance	salvage	Tractor closer	Traktor näher	
+v_invoke_ping	scan	Ping	Ping	
+v_scanning_trigger_scan	scan	Scan target	Ziel scannen	
+v_inc_scan_focus_level	scan	Focus +	Fokus +	
+v_dec_scan_focus_level	scan	Focus -	Fokus -	
+mobiglas	player	mobiGlas	mobiGlas	
+v_starmap	player	Star map	Sternenkarte	
+pc_pit_inventory	player	Inventory	Inventar	
+toggleEquipHelmet	player	Helmet	Helm	
+toggle_flashlight	player	Flashlight	Taschenlampe	
+visor_wipe	player	Wipe visor	Visier wischen	
+foip_pushtotalk	comms	Push to talk	Funk sprechen	
+foip_pushtotalk_proximity	comms	Talk nearby	Nahbereich sprechen	
+foip_cyclechannel	comms	Next channel	Nächster Kanal	
+foip_viewownplayer	comms	View self	Eigene Ansicht	
+headtrack_enabled	comms	Head tracking	Headtracking	
+headtrack_recenter_device	comms	Recenter head	Kopf zentrieren	
+hmd_recenter	comms	Recenter VR	VR zentrieren	
+hmd_theater_mode_toggle	comms	VR theater	VR-Kino	
+hmd_toggle	comms	VR on/off	VR an/aus	
+emote_agree	emotes	Agree	Zustimmen	
+emote_angry	emotes	Angry	Wütend	
+emote_atease	emotes	At ease	Rührt euch	
+emote_attention	emotes	Attention	Stillgestanden	
+emote_blah	emotes	Blah	Blabla	
+emote_bored	emotes	Bored	Gelangweilt	
+emote_bow	emotes	Bow	Verbeugen	
+emote_burp	emotes	Burp	Rülpsen	
+emote_cheer	emotes	Cheer	Jubeln	
+emote_chicken	emotes	Chicken	Huhn	
+emote_clap	emotes	Clap	Klatschen	
+emote_come	emotes	Come here	Komm her	
+emote_cry	emotes	Cry	Weinen	
+emote_dance	emotes	Dance	Tanzen	
+emote_disagree	emotes	Disagree	Ablehnen	
+emote_failure	emotes	Failure	Fehlschlag	
+emote_flex	emotes	Flex	Muskeln zeigen	
+emote_flirt	emotes	Flirt	Flirten	
+emote_gasp	emotes	Gasp	Luft schnappen	
+emote_gloat	emotes	Gloat	Hämisch	
+emote_greet	emotes	Greet	Grüßen	
+emote_laugh	emotes	Laugh	Lachen	
+emote_launch	emotes	Launch	Starten	
+emote_point	emotes	Point	Zeigen	
+emote_rude	emotes	Rude	Unhöflich	
+emote_salute	emotes	Salute	Salutieren	
+emote_sit	emotes	Sit	Hinsetzen	
+emote_sleep	emotes	Sleep	Schlafen	
+emote_smell	emotes	Smell	Gestank	
+emote_taunt	emotes	Taunt	Verspotten	
+emote_threaten	emotes	Threaten	Drohen	
+emote_wait	emotes	Wait	Warten	
+emote_wave	emotes	Wave	Winken	
+emote_whistle	emotes	Whistle	Pfeifen	

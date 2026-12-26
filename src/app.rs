@@ -7,6 +7,7 @@ use eframe::egui::{self, Align2, Key, RichText, ViewportCommand, WindowLevel};
 use crate::{
     alerts::AlertWatch,
     demo,
+    editor::{self, Editor},
     hud::{self, color},
     layout::{self, Panel},
     link::{Link, Reading, Waiting},
@@ -42,6 +43,8 @@ pub struct App {
     tablet: Option<Tablet>,
     /// Whether the window for distributing the panels is open.
     distributing: bool,
+    /// Open while the player edits the own pages of the tablet.
+    editor: Option<Editor>,
     /// Why the layout cannot be shared.
     tablet_problem: Option<&'static str>,
 }
@@ -88,6 +91,7 @@ impl App {
             rejected: false,
             tablet: None,
             distributing: false,
+            editor: None,
             tablet_problem: None,
         };
         app.share();
@@ -139,6 +143,7 @@ impl App {
 
     fn open_settings(&mut self) {
         self.distributing = false;
+        self.editor = None;
         self.problem = None;
         self.draft = Some(self.settings.clone());
     }
@@ -152,6 +157,7 @@ impl App {
         } else {
             self.draft = None;
             self.distributing = false;
+            self.editor = None;
             self.source = Source::Demo(Instant::now());
         }
     }
@@ -164,9 +170,10 @@ impl App {
         if pressed(Key::F2) && self.draft.is_none() {
             self.open_settings();
         } else if pressed(Key::Escape) {
-            if self.draft.is_some() || self.distributing {
+            if self.draft.is_some() || self.distributing || self.editor.is_some() {
                 self.draft = None;
                 self.distributing = false;
+                self.editor = None;
             } else if is_fullscreen(ctx) {
                 toggle_fullscreen(ctx);
             }
@@ -181,7 +188,13 @@ impl App {
         }
         if ui.button("Anzeigen verteilen").clicked() {
             self.draft = None;
+            self.editor = None;
             self.distributing = true;
+        }
+        if ui.button("Eigene Seiten bearbeiten").clicked() {
+            self.draft = None;
+            self.distributing = false;
+            self.editor = Some(Editor::default());
         }
         let label = if is_fullscreen(&ctx) { "Vollbild verlassen (F11)" } else { "Vollbild (F11)" };
         if ui.button(label).clicked() {
@@ -298,8 +311,8 @@ impl App {
                         }
                     });
                 });
-                let text = "Fragt die Windows-Firewall, erlaube WingView in privaten Netzwerken. Übertragen wird nur \
-                            diese Verteilung.";
+                let text = "Fragt die Windows-Firewall, erlaube WingView in privaten Netzwerken. Übertragen \
+                            werden nur diese Verteilung und deine eigenen Seiten.";
                 ui.label(RichText::new(text).size(14.0).color(color::DIM));
                 close = ui.button("Schließen").clicked();
             });
@@ -310,6 +323,31 @@ impl App {
         if close {
             self.distributing = false;
         }
+    }
+}
+
+impl App {
+    fn editor_window(&mut self, ctx: &egui::Context) {
+        if let Some(tablet) = &self.tablet {
+            tablet.edit_pages(self.editor.is_some());
+        }
+        let Some(mut editor) = self.editor.take() else { return };
+        let mut shared = self.settings.shared;
+        let keep = editor::window(ctx, |ui| match (&self.tablet, self.tablet_problem) {
+            (Some(tablet), _) => editor.show(ui, tablet),
+            (None, problem) => {
+                ui.checkbox(&mut shared, "Mit WingPad auf dem Tablet teilen");
+                let hint =
+                    "Die Seiten sind auf dem Tablet gespeichert. Schalte das Teilen ein, um sie hier zu bearbeiten.";
+                let (text, tone) = problem.map_or((hint, color::DIM), |problem| (problem, color::CAUTION));
+                ui.label(RichText::new(text).color(tone));
+            }
+        });
+        if shared != self.settings.shared {
+            self.settings.shared = shared;
+            self.share();
+        }
+        self.editor = keep.then_some(editor);
     }
 }
 
@@ -341,7 +379,7 @@ impl eframe::App for App {
             alert,
             on_tablet,
             demo,
-            covered: self.draft.is_some() || self.distributing,
+            covered: self.draft.is_some() || self.distributing || self.editor.is_some(),
             pulse: ((now * std::f64::consts::TAU * 1.2).sin() * 0.5 + 0.5) as f32,
         };
         let window = ui.max_rect();
@@ -353,6 +391,7 @@ impl eframe::App for App {
         surface.context_menu(|ui| self.menu(ui));
         self.settings_window(&ctx);
         self.distribution_window(&ctx);
+        self.editor_window(&ctx);
         ctx.request_repaint_after(if reading.is_ok() { FRAME } else { IDLE });
     }
 
