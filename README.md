@@ -50,13 +50,15 @@ WingView and WingPad on the tablet can share the panels, so that nothing is show
 3. In WingView, right-click, open **Anzeigen verteilen** and turn on **Mit WingPad auf dem Tablet teilen**. If the Windows firewall asks, allow WingView in private networks (TCP port 2943).
 4. Choose **PC** or **Tablet** for each panel.
 
+To edit your own deck pages of WingPad, right-click and open **Eigene Seiten bearbeiten**. WingPad must be open and connected. The pages are stored on the tablet.
+
 While no tablet is connected, the PC shows everything. This needs a WingPad version that supports the shared layout.
 
 ## Limits and data
 
 - WingView only reads. It never sends an action to the game.
 - Telemetry is shown and never stored or passed on. There is no account, internet server or tracking.
-- If you share the layout, the tablet only learns the names of the panels. The passphrase is never sent for it.
+- If you share the layout, the tablet only learns the names of the panels and your changes to its deck pages. The passphrase is never sent for it.
 - Windows encrypts the passphrase with your user account. It is stored in `%APPDATA%\wingview`. Delete that folder to remove all data.
 - The game does not encrypt the connection. WingView refuses public addresses.
 - Version 0.2.0 has been tested against a mock of the game and under Wine, not against the game itself.
