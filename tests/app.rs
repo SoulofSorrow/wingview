@@ -384,3 +384,92 @@ fn own_pages_have_their_own_window() {
     window.press(Key::Escape);
     assert!(!window.has("Eigene Seiten bearbeiten"));
 }
+
+/// Opens the demo with these stored settings and answers the question for a new version with `ask`.
+fn with_updates(stored: &[(&str, &str)], ask: fn() -> Option<String>) -> Window {
+    let mut memory = Memory::default();
+    for (key, value) in stored {
+        memory.0.insert((*key).to_owned(), (*value).to_owned());
+    }
+    let memory: &'static Memory = Box::leak(Box::new(memory));
+    let mut window = Window(Harness::builder().with_size([1280.0, 720.0]).with_step_dt(0.02).build_eframe(move |cc| {
+        cc.storage = Some(memory);
+        let mut app = App::new(cc, Some(0.0), Box::new(Recorder::default()));
+        app.look_for_updates(ask);
+        app
+    }));
+    // The answer comes from another thread.
+    let end = Instant::now() + Duration::from_millis(300);
+    while Instant::now() < end {
+        window.step();
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    window
+}
+
+fn saved(window: &mut Window) -> HashMap<String, String> {
+    let mut memory = Memory::default();
+    window.0.state_mut().save(&mut memory);
+    memory.0
+}
+
+fn seconds_ago(seconds: u64) -> String {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+    (now - seconds).to_string()
+}
+
+const NEWER: fn() -> Option<String> = || Some("https://github.com/x/y/releases/tag/v999.0.0".to_owned());
+/// Shows up in the settings if it is asked.
+const OTHER: fn() -> Option<String> = || Some("https://github.com/x/y/releases/tag/v888.0.0".to_owned());
+const UPDATE_HINT: &str = "Neue Version 999.0.0: Rechtsklick";
+const UPDATE_ENTRY: &str = "Version 999.0.0 herunterladen";
+
+#[test]
+fn a_new_version_is_announced_and_kept_until_the_next_start() {
+    let mut window = with_updates(&[], NEWER);
+    assert!(window.shows(UPDATE_HINT));
+    let stored = saved(&mut window);
+    assert_eq!(stored["update_found"], "999.0.0");
+
+    // The same day, the next start shows it without asking again.
+    let stored: Vec<(&str, &str)> = stored.iter().map(|(key, value)| (key.as_str(), value.as_str())).collect();
+    let mut window = with_updates(&stored, OTHER);
+    assert!(window.shows(UPDATE_HINT));
+    window.click(Pos2::new(20.0, 200.0), PointerButton::Secondary);
+    window.0.run();
+    assert!(window.has(UPDATE_ENTRY));
+}
+
+#[test]
+fn an_old_version_or_no_release_is_not_announced() {
+    for ask in [(|| Some("https://github.com/x/y/releases/tag/v0.0.1".to_owned())) as fn() -> Option<String>, || {
+        Some("https://github.com/x/y/releases".to_owned())
+    }] {
+        let mut window = with_updates(&[], ask);
+        assert!(window.shows("Rechtsklick öffnet das Menü"));
+        assert_ne!(saved(&mut window)["update_asked"], "0");
+    }
+}
+
+#[test]
+fn it_asks_again_after_a_day_or_a_failure() {
+    let window = with_updates(&[("update_asked", &seconds_ago(90_000))], NEWER);
+    assert!(window.shows(UPDATE_HINT));
+    // Without a connection, the next start tries again.
+    let mut window = with_updates(&[], || None);
+    assert_eq!(saved(&mut window)["update_asked"], "0");
+}
+
+#[test]
+fn the_search_for_updates_can_be_switched_off() {
+    let mut window = with_updates(&[], NEWER);
+    window.choose("Nicht mehr nach Updates suchen");
+    assert!(!window.shows(UPDATE_HINT));
+    assert_eq!(saved(&mut window)["update_check"], "false");
+
+    let mut window = with_updates(&[("update_check", "false")], OTHER);
+    assert_eq!(saved(&mut window)["update_asked"], "0");
+    assert!(window.shows("Rechtsklick öffnet das Menü"));
+    window.choose("Nach Updates suchen");
+    assert_eq!(saved(&mut window)["update_check"], "true");
+}

@@ -17,6 +17,9 @@ const KEY_SHARED: &str = "shared_with_tablet";
 const KEY_ON_TABLET: &str = "on_tablet";
 const KEY_SOUND: &str = "alert_sound";
 const KEY_SOUND_DEVICE: &str = "sound_device";
+const KEY_UPDATES: &str = "update_check";
+const KEY_UPDATE_ASKED: &str = "update_asked";
+const KEY_UPDATE_FOUND: &str = "update_found";
 
 /// The settings of the player.
 #[derive(Clone, PartialEq, Eq)]
@@ -35,6 +38,12 @@ pub struct Settings {
     pub sound: bool,
     /// Name of the device that plays them. Empty means the default device of Windows.
     pub sound_device: String,
+    /// Whether the program asks GitHub for a newer version.
+    pub updates: bool,
+    /// When GitHub answered last, in seconds since 1970.
+    pub update_asked: u64,
+    /// The newer version from that answer. Empty means none.
+    pub update_found: String,
 }
 
 impl Default for Settings {
@@ -47,6 +56,9 @@ impl Default for Settings {
             on_tablet: Vec::new(),
             sound: true,
             sound_device: String::new(),
+            updates: true,
+            update_asked: 0,
+            update_found: String::new(),
         }
     }
 }
@@ -67,6 +79,9 @@ impl Settings {
             on_tablet: layout::split(&storage.get_string(KEY_ON_TABLET).unwrap_or_default()),
             sound: storage.get_string(KEY_SOUND).as_deref() != Some("false"),
             sound_device: storage.get_string(KEY_SOUND_DEVICE).unwrap_or_default(),
+            updates: storage.get_string(KEY_UPDATES).as_deref() != Some("false"),
+            update_asked: storage.get_string(KEY_UPDATE_ASKED).and_then(|text| text.parse().ok()).unwrap_or(0),
+            update_found: storage.get_string(KEY_UPDATE_FOUND).unwrap_or_default(),
         }
     }
 
@@ -78,6 +93,9 @@ impl Settings {
         storage.set_string(KEY_ON_TABLET, layout::join(self.on_tablet.iter().copied()));
         storage.set_string(KEY_SOUND, self.sound.to_string());
         storage.set_string(KEY_SOUND_DEVICE, self.sound_device.clone());
+        storage.set_string(KEY_UPDATES, self.updates.to_string());
+        storage.set_string(KEY_UPDATE_ASKED, self.update_asked.to_string());
+        storage.set_string(KEY_UPDATE_FOUND, self.update_found.clone());
         let protected = if self.passphrase.is_empty() { None } else { secret::protect(self.passphrase.as_bytes()) };
         match protected {
             Some(bytes) => storage.set_string(KEY_SECRET, to_hex(&bytes)),

@@ -58,6 +58,7 @@ While no tablet is connected, the PC shows everything. This needs a WingPad vers
 
 - WingView only reads. It never sends an action to the game.
 - Telemetry is shown and never stored or passed on. There is no account, internet server or tracking.
+- At the start, at most once a day, WingView asks GitHub whether there is a new version. GitHub sees your IP address, but nothing about you or the game. WingView only shows a hint; the download opens in your browser. Right-click and choose **Nicht mehr nach Updates suchen** to switch this off.
 - If you share the layout, the tablet only learns the names of the panels and your changes to its deck pages. The passphrase is never sent for it.
 - Windows encrypts the passphrase with your user account. It is stored in `%APPDATA%\wingview`. Delete that folder to remove all data.
 - The game does not encrypt the connection. WingView refuses public addresses.

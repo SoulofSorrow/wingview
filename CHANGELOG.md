@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), the
 ### Added
 
 - Window "Eigene Seiten bearbeiten" for the own deck pages of WingPad. See [docs/changes/2026-12-26-own-pages.md](docs/changes/2026-12-26-own-pages.md).
+- Hint at a new version, at most once a day. The menu switches it off. See [docs/changes/2026-12-26-update-check.md](docs/changes/2026-12-26-update-check.md).
 - Alert sounds. The window "Tonausgabe" switches them on and off and selects the sound device. See [docs/changes/2026-12-26-sound-output.md](docs/changes/2026-12-26-sound-output.md).
 - Alerts when the player goes down and when fuel runs low. See [docs/changes/2026-12-26-sound-output.md](docs/changes/2026-12-26-sound-output.md).
 

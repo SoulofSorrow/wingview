@@ -1,6 +1,9 @@
 //! The window: start, menu, keys and settings.
 
-use std::time::{Duration, Instant};
+use std::{
+    sync::mpsc::{Receiver, channel},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+};
 
 use eframe::egui::{self, Align2, Key, RichText, ViewportCommand, WindowLevel};
 
@@ -15,6 +18,7 @@ use crate::{
     settings::Settings,
     sound::{Bell, Output},
     tablet::{self, Tablet},
+    update,
 };
 
 /// The game sends 20 frames a second; blinking needs no more.
@@ -55,6 +59,10 @@ pub struct App {
     tablet_problem: Option<&'static str>,
     /// The connected sound devices, while the window for the sound output is open.
     devices: Option<Vec<String>>,
+    /// Asks for the address of the newest release.
+    ask: Option<fn() -> Option<String>>,
+    /// Where the answer arrives.
+    answer: Option<Receiver<Option<String>>>,
 }
 
 impl App {
@@ -81,6 +89,8 @@ impl App {
             editor: None,
             tablet_problem: None,
             devices: None,
+            ask: None,
+            answer: None,
         };
         app.share();
         if let Some(at) = demo_at {
@@ -119,6 +129,34 @@ impl App {
             Ok(tablet) => self.tablet = Some(tablet),
             Err(_) => self.tablet_problem = Some("Port 2943 ist belegt. Läuft WingView schon einmal?"),
         }
+    }
+
+    /// Looks for a newer version, unless the player has switched that off or it was done today.
+    /// `ask` returns the address of the newest release and may take a while.
+    pub fn look_for_updates(&mut self, ask: fn() -> Option<String>) {
+        self.ask = Some(ask);
+        if !self.settings.updates || !update::is_due(self.settings.update_asked, unix_now()) {
+            return;
+        }
+        let (sender, answer) = channel();
+        // Without a thread there is no answer, and the next start tries again.
+        let _ = std::thread::Builder::new().name("update".to_owned()).spawn(move || sender.send(ask()));
+        self.answer = Some(answer);
+    }
+
+    fn take_answer(&mut self) {
+        let Some(address) = self.answer.as_ref().and_then(|answer| answer.try_recv().ok()) else { return };
+        self.answer = None;
+        if let Some(address) = address {
+            self.settings.update_asked = unix_now();
+            self.settings.update_found = update::newer(&address).unwrap_or_default();
+        }
+    }
+
+    /// The newer version to tell the player about.
+    fn update(&self) -> Option<&str> {
+        let found = self.settings.update_found.as_str();
+        (self.settings.updates && update::is_newer(found)).then_some(found)
     }
 
     fn read(&mut self) -> Result<Reading, Waiting> {
@@ -178,6 +216,12 @@ impl App {
     fn menu(&mut self, ui: &mut egui::Ui) {
         ui.set_min_width(270.0);
         let ctx = ui.ctx().clone();
+        if let Some(version) = self.update() {
+            if ui.button(format!("Version {version} herunterladen")).clicked() {
+                update::open_page();
+            }
+            ui.separator();
+        }
         if ui.button("Einstellungen (F2)").clicked() {
             self.open_settings();
         }
@@ -201,6 +245,14 @@ impl App {
         if ui.button(if on_top { "Nicht mehr im Vordergrund halten" } else { "Immer im Vordergrund" }).clicked() {
             self.settings.always_on_top = !on_top;
             set_on_top(&ctx, !on_top);
+        }
+        let updates = self.settings.updates;
+        if ui.button(if updates { "Nicht mehr nach Updates suchen" } else { "Nach Updates suchen" }).clicked() {
+            self.settings.updates = !updates;
+            self.answer = None;
+            if let Some(ask) = self.ask {
+                self.look_for_updates(ask);
+            }
         }
         let label = if matches!(self.source, Source::Demo(_)) { "Demo beenden" } else { "Demo starten" };
         if ui.button(label).clicked() {
@@ -244,7 +296,8 @@ impl App {
                 });
                 let text = if cfg!(windows) {
                     "Die Passphrase wird mit deinem Windows-Konto verschlüsselt gespeichert. Die Anzeige liest nur mit, \
-                     speichert keine Spieldaten und sendet nichts ins Internet."
+                     speichert keine Spieldaten und sendet keine ins Internet. Einmal am Tag fragt sie bei GitHub nach \
+                     einer neuen Version. Das kannst du im Menü abschalten."
                 } else {
                     "Auf diesem System wird die Passphrase nicht gespeichert."
                 };
@@ -390,6 +443,7 @@ impl App {
 impl eframe::App for App {
     /// Runs even while the window is minimized, so that alerts can be heard then, too.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.take_answer();
         self.reading = self.read();
         let now = self.started.elapsed().as_secs_f64();
         self.alert = self.alerts.update(self.reading.as_ref().ok(), now);
@@ -426,6 +480,7 @@ impl eframe::App for App {
             on_tablet,
             demo,
             covered: self.is_covered(),
+            update: self.update(),
             pulse: ((now * std::f64::consts::TAU * 1.2).sin() * 0.5 + 0.5) as f32,
         };
         let window = ui.max_rect();
@@ -448,6 +503,10 @@ impl eframe::App for App {
     fn persist_egui_memory(&self) -> bool {
         false
     }
+}
+
+fn unix_now() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |time| time.as_secs())
 }
 
 fn is_fullscreen(ctx: &egui::Context) -> bool {

@@ -18,6 +18,7 @@ One Rust crate, a library with a thin binary. GUI: `eframe`/`egui` with OpenGL (
 | `src/panels.rs` | One function per panel |
 | `src/hud.rs` | Drawing primitives, colors, font |
 | `src/format.rs` | German number formats, handling of values that are not finite |
+| `src/update.rs` | Asks GitHub for the newest version with the curl of Windows, opens the download page |
 | `src/settings.rs` | Input checks, storage, DPAPI encryption |
 | `build.rs` | Icon and version information of the Windows program |
 
@@ -38,7 +39,7 @@ One Rust crate, a library with a thin binary. GUI: `eframe`/`egui` with OpenGL (
 
 | File | Checks |
 | --- | --- |
-| `tests/app.rs` | Settings window, sound window, menu, keys, rejected passphrase, connection to the mock, with `egui_kittest` and without a real window |
+| `tests/app.rs` | Settings window, sound window, hint at a new version, menu, keys, rejected passphrase, connection to the mock, with `egui_kittest` and without a real window |
 | `tests/panels.rs` | Each panel shows the right value, at the right label and in the right color |
 | `tests/overview.rs` | Every state can be drawn in many window sizes |
 | `tests/link.rs` | Connection against the SDK mock |
@@ -53,4 +54,5 @@ One Rust crate, a library with a thin binary. GUI: `eframe`/`egui` with OpenGL (
 - The passphrase is stored with `CryptProtectData` (key of the Windows account). On other systems it is not stored.
 - `settings::parse_address` accepts only loopback, private and link-local addresses, because the game does not encrypt the connection.
 - `Tablet` listens on TCP port 2943 on all interfaces, only while `Settings::shared` is on. It accepts peers from the own network, at most 4 at a time. Both sides prove the passphrase with HMAC-SHA256; it is never sent. Only panel names and own deck pages are sent, unencrypted. Every line about pages is signed with a counter, because they decide which action a tap on the tablet triggers.
+- The only connection to the internet is the question for a new version in `update.rs`: a HEAD request over HTTPS without any data. Of the answer only a version made of three numbers is used, never an address.
 - `trigger_game_action` is never called. `tests/link.rs` checks that the mock received no action.

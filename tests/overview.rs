@@ -31,7 +31,7 @@ fn draw(ctx: &egui::Context, reading: Result<&Reading, Waiting>, alert: Option<A
     for size in SIZES {
         let input =
             egui::RawInput { screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), size)), ..Default::default() };
-        let scene = Scene { reading, alert, on_tablet: &[], demo: false, covered: false, pulse: 0.5 };
+        let scene = Scene { reading, alert, on_tablet: &[], demo: false, covered: false, update: None, pulse: 0.5 };
         let mut output = ctx.run_ui(input, |ui| overview::draw(ui.painter(), ui.max_rect(), &scene));
         output.textures_delta.clear();
         assert_eq!(output.shapes.is_empty(), size.x < 64.0, "{size:?}");
@@ -121,7 +121,8 @@ fn titles(second: f64, on_tablet: &[Panel]) -> Vec<Panel> {
     let size = egui::vec2(1920.0, 1080.0);
     let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), size)), ..Default::default() };
     let reading = demo::reading(second);
-    let scene = Scene { reading: Ok(&reading), alert: None, on_tablet, demo: false, covered: false, pulse: 0.5 };
+    let scene =
+        Scene { reading: Ok(&reading), alert: None, on_tablet, demo: false, covered: false, update: None, pulse: 0.5 };
     let mut output = ctx.run_ui(input, |ui| overview::draw(ui.painter(), ui.max_rect(), &scene));
     output.textures_delta.clear();
     let screen = Screen::new(&output.shapes);

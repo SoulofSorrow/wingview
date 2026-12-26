@@ -34,6 +34,8 @@ pub struct Scene<'a> {
     pub demo: bool,
     /// Whether a window covers the middle, where a message would stand.
     pub covered: bool,
+    /// A newer version of this program.
+    pub update: Option<&'a str>,
     /// Swings between 0 and 1 for everything that blinks.
     pub pulse: f32,
 }
@@ -51,6 +53,11 @@ pub fn draw(painter: &Painter, window: Rect, scene: &Scene) {
         pos2(hud.area.right() - MARGIN, hud.area.bottom() - FOOTER),
     );
     header(&hud, scene);
+    let hint = pos2(content.right() - 4.0, (content.bottom() + hud.area.bottom()) / 2.0);
+    if let Some(version) = scene.update {
+        let text = format!("Neue Version {version}: Rechtsklick");
+        hud.text(hint, Align2::RIGHT_CENTER, &text, 16.0, Weight::Bold, color::DATA);
+    }
     let reading = match scene.reading {
         Ok(reading) => reading,
         Err(_) if scene.covered => return,
@@ -67,8 +74,9 @@ pub fn draw(painter: &Painter, window: Rect, scene: &Scene) {
     if here(&Panel::Tech) {
         panels::tech(&hud, line, debug);
     }
-    let hint = pos2(content.right() - 4.0, line.center().y);
-    hud.text(hint, Align2::RIGHT_CENTER, "Rechtsklick öffnet das Menü", 16.0, Weight::Normal, color::EDGE);
+    if scene.update.is_none() {
+        hud.text(hint, Align2::RIGHT_CENTER, "Rechtsklick öffnet das Menü", 16.0, Weight::Normal, color::EDGE);
+    }
 
     let ship = frame.vehicle.as_ref().and_then(|vehicle| vehicle.state.as_ref());
     if ship.is_none() && frame.actor.is_none() {

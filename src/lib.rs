@@ -18,3 +18,4 @@ pub mod panels;
 pub mod settings;
 pub mod sound;
 pub mod tablet;
+pub mod update;
