@@ -1,7 +1,8 @@
 //! The window in which the player edits the own deck pages of WingPad.
 
 use eframe::egui::{
-    self, Align2, Button, CursorIcon, FontId, Id, RichText, ScrollArea, Sense, Stroke, StrokeKind, TextEdit, vec2,
+    self, Align, Align2, Button, CursorIcon, FontId, Id, Layout, RichText, ScrollArea, Sense, Stroke, StrokeKind,
+    TextEdit, vec2,
 };
 
 use crate::{
@@ -53,9 +54,10 @@ impl Editor {
         };
         ui.label(RichText::new(text).color(tone));
         let mut edited = shelf.pages.clone();
-        let height = (ui.ctx().content_rect().height() - 210.0).clamp(150.0, 560.0);
+        let height = (ui.ctx().content_rect().height() - 287.0).clamp(150.0, 483.0);
         ui.add_enabled_ui(!shelf.busy, |ui| {
-            ui.horizontal_top(|ui| {
+            let room = vec2(ui.available_width(), height);
+            ui.allocate_ui_with_layout(room, Layout::left_to_right(Align::Min), |ui| {
                 ui.allocate_ui(vec2(190.0, height), |ui| ui.vertical(|ui| self.page_list(ui, &mut edited)));
                 ui.separator();
                 ui.allocate_ui(vec2(4.0 * (TILE.x + 8.0) + 10.0, height), |ui| {
@@ -84,11 +86,13 @@ impl Editor {
             }
         }
         ScrollArea::vertical().id_salt("pages").auto_shrink([false, false]).show(ui, |ui| {
-            for page in pages.iter() {
-                if ui.selectable_label(page.id == self.open, page.title()).clicked() {
-                    self.turn_to(page.id.clone());
+            ui.with_layout(Layout::top_down_justified(Align::Min), |ui| {
+                for page in pages.iter() {
+                    if ui.selectable_label(page.id == self.open, page.title()).clicked() {
+                        self.turn_to(page.id.clone());
+                    }
                 }
-            }
+            });
         });
     }
 
@@ -106,6 +110,7 @@ impl Editor {
         };
         let mut delete = false;
         ui.horizontal(|ui| {
+            ui.set_min_height(38.0);
             let label = ui.label(RichText::new("Name").color(color::DIM));
             self.name_field(ui, pages, at, label.id);
             let text = if self.deleting { "Wirklich löschen?" } else { "Seite löschen" };
@@ -254,20 +259,24 @@ impl Editor {
     }
 }
 
-/// The window around the editor. Returns whether it stays open.
-pub fn window(ctx: &egui::Context, content: impl FnOnce(&mut egui::Ui)) -> bool {
+/// The window around the editor, `large` while it shows pages. Returns whether it stays open.
+pub fn window(ctx: &egui::Context, large: bool, content: impl FnOnce(&mut egui::Ui)) -> bool {
     let mut keep = true;
-    let room = ctx.content_rect().size() - vec2(40.0, 40.0);
-    egui::Window::new("Eigene Seiten bearbeiten")
+    let window = egui::Window::new("Eigene Seiten bearbeiten")
         .anchor(Align2::CENTER_CENTER, egui::Vec2::ZERO)
         .collapsible(false)
-        .resizable(false)
-        .max_size(room)
-        .scroll([true, true])
-        .show(ctx, |ui| {
-            ui.spacing_mut().item_spacing.y = 7.0;
-            content(ui);
-            keep = !ui.button("Schließen").clicked();
-        });
+        .resizable(false);
+    let window = if large {
+        // Small windows of the program scroll instead.
+        let room = ctx.content_rect().size() - vec2(50.0, 110.0);
+        window.fixed_size(room.min(vec2(1190.0, 660.0))).scroll([true, true])
+    } else {
+        window.default_width(560.0)
+    };
+    window.show(ctx, |ui| {
+        ui.spacing_mut().item_spacing.y = 7.0;
+        content(ui);
+        keep = !ui.button("Schließen").clicked();
+    });
     keep
 }

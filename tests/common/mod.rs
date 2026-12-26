@@ -3,6 +3,8 @@
 // Each test program uses only a part of this.
 #![allow(dead_code)]
 
+pub mod pad;
+
 use eframe::egui::{Color32, Pos2, Rect, Shape, epaint::ClippedShape};
 use wingview::hud::color;
 

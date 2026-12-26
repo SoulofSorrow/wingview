@@ -11,7 +11,7 @@ This project is unofficial and independent. It is neither endorsed nor supported
 - **Quantum drive and weapons:** target, arrival, distance, spool and calibration; each weapon with its state, decoys and noise.
 - **Player:** health, oxygen, food, water, pulse, temperatures, air, radiation, location, jurisdiction, armistice zone, money, CrimeStat, tracked contract.
 - **Computer:** frame rate, ping, packet loss, server load, video memory, shard.
-- **Alerts:** a pulsing frame for missiles, hits, low shields and the end of a quantum jump.
+- **Alerts:** a pulsing frame and a sound for missiles, hits, going down, low shields, low fuel and the end of a quantum jump.
 
 On foot, the player data fills the screen. The layout scales to every window size, lying or upright. The text on screen is German.
 
@@ -36,6 +36,10 @@ On foot, the player data fills the screen. The layout scales to every window siz
 | F2 | Settings |
 
 `wingview.exe --demo` shows an invented flight without the game.
+
+## Sound
+
+Right-click and open **Tonausgabe** to switch the alert sounds on or off and to select the device that plays them. **Probeton** plays a test sound. If the selected device is not connected, WingView stays silent. Set the volume in the volume mixer of Windows.
 
 ## Together with WingPad
 

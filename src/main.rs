@@ -4,7 +4,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use eframe::egui::{self, IconData};
-use wingview::app::App;
+use wingview::{app::App, sound::Speakers};
 
 fn main() -> eframe::Result {
     let demo_at = demo_start(std::env::args().skip(1));
@@ -17,7 +17,7 @@ fn main() -> eframe::Result {
             .with_min_inner_size([480.0, 270.0]),
         ..Default::default()
     };
-    eframe::run_native("WingView", options, Box::new(move |cc| Ok(Box::new(App::new(cc, demo_at)))))
+    eframe::run_native("WingView", options, Box::new(move |cc| Ok(Box::new(App::new(cc, demo_at, Box::new(Speakers))))))
 }
 
 /// `--demo` starts the demo, `--demo 60` starts it at second 60.

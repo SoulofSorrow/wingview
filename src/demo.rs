@@ -42,7 +42,7 @@ pub fn reading(seconds: f64) -> Reading {
         game: Some(game(at, game_time)),
         ..Default::default()
     };
-    Reading { frame, contract: Some(Arc::new(contract(at))), dead: false, stale: false }
+    Reading { frame, contract: Some(Arc::new(contract(at))), dead: false, downs: 0, stale: false }
 }
 
 fn wave(at: f64, period: f64, low: f64, high: f64) -> f32 {

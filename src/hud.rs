@@ -82,6 +82,37 @@ pub fn install_font(ctx: &egui::Context) {
     ctx.set_fonts(fonts);
 }
 
+/// Sets the font and the look of windows, menus and input fields.
+pub fn install_style(ctx: &egui::Context) {
+    install_font(ctx);
+    ctx.set_theme(egui::Theme::Dark);
+    ctx.all_styles_mut(|style| {
+        style.visuals.override_text_color = Some(color::TEXT);
+        style.visuals.window_fill = color::PANEL;
+        style.visuals.panel_fill = color::BACKGROUND;
+        style.visuals.window_stroke = egui::Stroke::new(1.0, color::EDGE);
+        style.visuals.selection.bg_fill = color::LIT;
+        style.visuals.text_edit_bg_color = Some(color::BACKGROUND);
+        let widgets = &mut style.visuals.widgets;
+        for (widget, fill, line) in [
+            (&mut widgets.inactive, color::RAISED, color::LINE),
+            (&mut widgets.hovered, color::LIT, color::DATA),
+            (&mut widgets.active, color::LIT, color::DATA),
+            (&mut widgets.open, color::PANEL, color::LINE),
+        ] {
+            widget.bg_fill = fill;
+            widget.weak_bg_fill = fill;
+            widget.bg_stroke = egui::Stroke::new(1.0, line);
+        }
+        style.spacing.window_margin = egui::Margin::same(16);
+        style.spacing.button_padding = egui::vec2(12.0, 6.0);
+        style.interaction.selectable_labels = false;
+        for font in style.text_styles.values_mut() {
+            font.size = 17.0;
+        }
+    });
+}
+
 /// A gauge color that warns when little is left.
 pub fn level_color(level: f32) -> Color32 {
     match ratio(level) {
